@@ -6,11 +6,17 @@
 | `users/{uid}` | email, settings{theme, reduceMotion, dailyGoalMinutes}, createdAt, updatedAt | صاحبه | صاحبه (الإعدادات فقط بعد الإنشاء) |
 | `profiles/{uid}` | displayName, nameLower, university, major, bio, avatar, createdAt, updatedAt | أي مسجل دخول (بالمعرف) | صاحبه |
 
+## المنفذ في المرحلة الثانية
+| المسار | الحقول | الصلاحية |
+|---|---|---|
+| `users/{uid}/subjects/{id}` | name, color, createdAt, updatedAt | صاحبها |
+| `users/{uid}/missions/{id}` | title, subjectId, description, estimatedMinutes, unitType, unitCount, difficulty, priority, dueDate, status, completedAt, createdAt, updatedAt | صاحبها |
+
+`completedAt` يُكتب بوقت السيرفر فقط، وستعتمد عليه المكتبة والنقاط لاحقاً.
+
 ## مقترح للمراحل القادمة (غير منفذ، وتُكتب قواعده في مرحلته)
 | المطلوب | المسار المقترح | المرحلة |
 |---|---|---|
-| Subjects | `users/{uid}/subjects/{id}` | 2 |
-| Missions | `users/{uid}/missions/{id}` | 2 |
 | StudySessions | `users/{uid}/studySessions/{id}` | 3 |
 | Libraries | `libraries/{uid}` | 4 |
 | Books | `libraries/{uid}/books/{missionId}` (المعرف يمنع تكرار الكتاب) | 4 |

@@ -28,6 +28,67 @@ service cloud.firestore {
         && d.updatedAt == request.time;
     }
 
+    function validSubject(d) {
+      return d.keys().hasOnly(['name','color','createdAt','updatedAt'])
+        && d.keys().hasAll(['name','color','createdAt','updatedAt'])
+        && isText(d.name, 1, 40)
+        && d.color in ['sage','ocean','sand','rose','plum','ink']
+        && d.updatedAt == request.time;
+    }
+
+    function validMission(d) {
+      let keys = ['title','subjectId','description','estimatedMinutes','unitType','unitCount',
+        'difficulty','priority','dueDate','status','completedAt','createdAt','updatedAt'];
+      return d.keys().hasOnly(keys) && d.keys().hasAll(keys)
+        && isText(d.title, 1, 100)
+        && isText(d.subjectId, 1, 40)
+        && isText(d.description, 0, 500)
+        && d.estimatedMinutes is int && d.estimatedMinutes >= 5 && d.estimatedMinutes <= 600
+        && d.unitType in ['none','pages','questions']
+        && d.unitCount is int
+        && ((d.unitType == 'none' && d.unitCount == 0)
+          || (d.unitType != 'none' && d.unitCount >= 1 && d.unitCount <= 2000))
+        && d.difficulty in ['easy','medium','hard']
+        && d.priority in ['normal','high']
+        && d.dueDate is string
+        && (d.dueDate == '' || d.dueDate.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$'))
+        && d.status in ['pending','done']
+        && d.updatedAt == request.time;
+    }
+
+    function subjectExists(uid, id) {
+      return exists(/databases/$(database)/documents/users/$(uid)/subjects/$(id));
+    }
+
+    // وقت الإكمال يأتي من السيرفر فقط ولا يمكن تزويره أو تعديله
+    function validCompletion(next, prev) {
+      return (next.status == 'pending' && next.completedAt == null)
+        || (next.status == 'done' && prev.status == 'done' && next.completedAt == prev.completedAt)
+        || (next.status == 'done' && prev.status == 'pending' && next.completedAt == request.time);
+    }
+
+    match /users/{uid}/subjects/{subjectId} {
+      allow read, delete: if isOwner(uid);
+      allow create: if isOwner(uid) && validSubject(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isOwner(uid) && validSubject(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+    }
+
+    match /users/{uid}/missions/{missionId} {
+      allow read, delete: if isOwner(uid);
+      allow create: if isOwner(uid) && validMission(request.resource.data)
+        && request.resource.data.status == 'pending'
+        && request.resource.data.completedAt == null
+        && request.resource.data.createdAt == request.time
+        && subjectExists(uid, request.resource.data.subjectId);
+      allow update: if isOwner(uid) && validMission(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && validCompletion(request.resource.data, resource.data)
+        && (request.resource.data.subjectId == resource.data.subjectId
+          || subjectExists(uid, request.resource.data.subjectId));
+    }
+
     // بيانات خاصة: صاحبها فقط
     match /users/{uid} {
       allow get: if isOwner(uid);

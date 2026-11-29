@@ -8,6 +8,7 @@ import { ensureUserDocs, loadUserData } from "./services/user.service.js";
 import { isConfigured } from "./config/firebase-config.js";
 import { errorMessage } from "./utils/errors.js";
 import { routes } from "./routes.js";
+import { resetStudyData } from "./core/study-data.js";
 
 const root = document.getElementById("app");
 
@@ -15,7 +16,10 @@ const message = (title, text, ...actions) =>
   h("main", { class: "auth-wrap", id: "main", style: "padding-top:3rem" },
     h("div", { class: "card soon" }, h("h1", {}, title), h("p", {}, text), h("div", { class: "actions", style: "justify-content:center" }, actions)));
 
+let cleanups = [];
+
 function render() {
+  cleanups.splice(0).forEach((fn) => fn());
   const path = currentPath();
   const { redirect, route } = resolveRoute(routes, path, state.status);
   if (!route) {
@@ -33,7 +37,7 @@ function render() {
     return;
   }
   if (redirect) { navigate(redirect); return; }
-  const view = route.page({ state, path });
+  const view = route.page({ state, path, onCleanup: (fn) => cleanups.push(fn) });
   root.replaceChildren(route.access === "private" ? appShell(view, path, state.profile) : view);
   document.title = `${route.title} | ذاكر`;
 }
@@ -45,6 +49,7 @@ async function startAuth() {
     await watchAuth(async (user) => {
       const ticket = ++latest; // يتجاهل النتائج القديمة إذا تغير المستخدم أثناء التحميل
       if (!user) {
+        resetStudyData();
         setState({ status: "guest", user: null, profile: null, settings: null, error: null });
         return;
       }
@@ -68,6 +73,7 @@ async function startAuth() {
 
 subscribe(render);
 window.addEventListener("hashchange", () => {
+  document.querySelectorAll("dialog").forEach((d) => d.close());
   render();
   window.scrollTo(0, 0);
   document.getElementById("main")?.focus({ preventScroll: true });

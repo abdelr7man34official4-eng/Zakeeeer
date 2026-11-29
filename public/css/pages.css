@@ -28,3 +28,29 @@
 .profile-head { display: flex; gap: 1rem; align-items: center; margin-bottom: 1.2rem; flex-wrap: wrap; }
 .profile-head > div { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 860px) { .hero { grid-template-columns: minmax(0, 1fr); gap: 1.8rem; padding-block: 1.5rem; } .split { grid-template-columns: minmax(0, 1fr); } }
+
+/* صفحة المهام */
+.toolbar { margin-bottom: 1.1rem; }
+.summary { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 1.1rem; }
+.summary .card { padding: .8rem 1rem; }
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: .7rem; align-items: center; }
+.filters .check { margin: 0; }
+.mission { --a: #2f4260; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; border-inline-start: 7px solid var(--a); overflow-wrap: anywhere; }
+.mission[data-color="sage"] { --a: #4f7d68; } .mission[data-color="ocean"] { --a: #2c6d8f; }
+.mission[data-color="sand"] { --a: #c18a45; } .mission[data-color="rose"] { --a: #a9555f; }
+.mission[data-color="plum"] { --a: #71548a; }
+.mission.is-urgent { background: linear-gradient(to left, var(--danger-soft), var(--glass) 70%); }
+.mission.is-done h3 { text-decoration: line-through; color: var(--muted); }
+.mission .actions { gap: 1rem; }
+.mission p { white-space: pre-line; }
+.chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .6rem; }
+.chip-subject { border: 1px solid var(--a); }
+.chip-urgent { background: var(--danger); color: var(--surface); }
+.tick { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--sage); background: transparent; color: var(--surface); font-size: 1.3rem; cursor: pointer; }
+.tick[aria-pressed="true"] { background: var(--sage); }
+.mission.celebrate .tick { animation: pop .7s ease-out; }
+@keyframes pop { 40% { transform: scale(1.35); } 0%, 100% { box-shadow: 0 0 0 0 transparent; } 60% { box-shadow: 0 0 0 14px var(--sage-soft); } }
+.next-list { list-style: none; padding: 0; }
+.next-list li { display: flex; justify-content: space-between; gap: .8rem; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding: .45rem 0; overflow-wrap: anywhere; }
+@media (max-width: 520px) { .form-row { grid-template-columns: minmax(0, 1fr); gap: 0; } .summary strong { font-size: 1.5rem; } }
+.filters .check input { width: 20px; min-height: 20px; padding: 0; }

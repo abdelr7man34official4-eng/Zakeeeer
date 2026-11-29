@@ -2,7 +2,7 @@ import { h } from "../ui/dom.js";
 import { brand, bookcase } from "../ui/components.js";
 
 const FEATURES = [
-  ["مهامك بترتيبك", "أضف محاضراتك ومواعيدها ورتّب أولوياتك.", "المرحلة 2"],
+  ["مهامك بترتيبك", "أضف محاضراتك ومواعيدها ورتّب أولوياتك.", null],
   ["جلسات تركيز", "مؤقت يسجل وقت مذاكرتك الفعلي واستراحاتك.", "المرحلة 3"],
   ["مكتبة تكبر معك", "كل محاضرة تنهيها تصبح كتاباً على رفّك.", "المرحلة 4"],
   ["مذاكرة مع زملائك", "غرف بكود دعوة ومؤقت مشترك ورسائل.", "المرحلة 6"],
@@ -25,6 +25,6 @@ export function landingPage({ state }) {
         bookcase({ books: 13, shelves: 2, locked: 1, animate: true, label: "رسم توضيحي لمكتبة تمتلئ بالكتب" })),
       h("section", { class: "section" }, h("h2", {}, "ما الذي نبنيه"),
         h("div", { class: "grid" }, FEATURES.map(([title, text, phase]) =>
-          h("article", { class: "card" }, h("h3", {}, title), h("p", { class: "muted" }, text), h("span", { class: "badge" }, `قريباً · ${phase}`)))))),
+          h("article", { class: "card" }, h("h3", {}, title), h("p", { class: "muted" }, text), h("span", { class: "badge" }, phase ? `قريباً · ${phase}` : "متاح الآن")))))),
     h("footer", { class: "container footer" }, "ذاكر | ZAKKER"));
 }
