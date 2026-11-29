@@ -1,0 +1,16 @@
+import { landingPage } from "./pages/landing.js";
+import { loginPage, registerPage } from "./pages/auth.js";
+import { dashboardPage } from "./pages/dashboard.js";
+import { profilePage } from "./pages/profile.js";
+import { settingsPage } from "./pages/settings.js";
+import { placeholderPage, PAGES } from "./pages/placeholder.js";
+
+export const routes = {
+  "/": { title: "الرئيسية", access: "public", page: landingPage },
+  "/login": { title: "تسجيل الدخول", access: "guest", page: loginPage },
+  "/register": { title: "حساب جديد", access: "guest", page: registerPage },
+  "/dashboard": { title: "لوحتي", access: "private", page: dashboardPage },
+  "/profile": { title: "ملفي", access: "private", page: profilePage },
+  "/settings": { title: "الإعدادات", access: "private", page: settingsPage },
+  ...Object.fromEntries(Object.entries(PAGES).map(([path, [title]]) => [path, { title, access: "private", page: placeholderPage }])),
+};

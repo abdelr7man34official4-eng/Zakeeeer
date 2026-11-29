@@ -1,0 +1,52 @@
+.card {
+  background: var(--glass); border: 1px solid var(--glass-line); border-radius: var(--radius);
+  box-shadow: var(--shadow); padding: 1.4rem; min-width: 0;
+  backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%);
+}
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 46px;
+  padding: .55rem 1.25rem; border: 1px solid transparent; border-radius: 999px; font: inherit; font-weight: 600;
+  cursor: pointer; text-decoration: none; transition: transform .18s, background .18s, box-shadow .18s;
+}
+.btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: var(--shadow); }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+.btn-primary { background: var(--primary); color: var(--on-primary); }
+.btn-primary:hover:not(:disabled) { background: var(--primary-strong); }
+.btn-ghost { background: var(--glass); color: var(--text); border-color: var(--line); }
+.btn-link { background: none; border: 0; color: var(--primary); font: inherit; cursor: pointer; padding: .25rem; text-decoration: underline; }
+.btn-block { width: 100%; }
+.field { display: grid; gap: .3rem; margin-bottom: 1rem; }
+.field label { font-weight: 600; font-size: .94rem; }
+.field input, .field select, .field textarea {
+  width: 100%; min-height: 48px; padding: .6rem .9rem; font: inherit; color: var(--text);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm);
+}
+.field textarea { resize: vertical; min-height: 90px; }
+.field [aria-invalid="true"] { border-color: var(--danger); }
+.field .error { color: var(--danger); font-size: .86rem; }
+.field .hint { color: var(--muted); font-size: .84rem; }
+.check { display: flex; align-items: center; gap: .6rem; margin-bottom: 1rem; }
+.check input { width: 20px; height: 20px; accent-color: var(--primary); }
+.notice { border-radius: var(--radius-sm); padding: .8rem 1rem; background: var(--sage-soft); margin-bottom: 1rem; }
+.notice-danger { background: var(--danger-soft); }
+.badge { display: inline-block; padding: .1rem .75rem; border-radius: 999px; background: var(--sage-soft); font-size: .82rem; font-weight: 600; }
+.loader { display: flex; min-height: 60vh; align-items: center; justify-content: center; gap: .8rem; }
+.spinner { width: 20px; height: 20px; border: 3px solid var(--line); border-top-color: var(--primary); border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.toasts { position: fixed; inset-inline: 1rem; bottom: 6rem; display: grid; justify-items: center; gap: .5rem; pointer-events: none; z-index: 40; }
+.toast { background: var(--text); color: var(--bg); padding: .65rem 1.2rem; border-radius: 999px; box-shadow: var(--shadow); animation: rise .25s ease-out; }
+.toast-error { background: var(--danger); }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+
+/* مكتبة ثنائية الأبعاد */
+.bookcase { background: var(--wood-dark); border-radius: 20px; padding: 14px; box-shadow: var(--shadow); }
+.shelf { height: 104px; display: flex; align-items: flex-end; gap: 6px; padding: 0 14px; background: color-mix(in srgb, var(--wood) 45%, var(--surface)); border-bottom: 12px solid var(--wood); border-radius: 8px; margin-bottom: 8px; overflow: hidden; }
+.shelf:last-child { margin-bottom: 0; }
+.book { width: 24px; height: var(--h, 76px); border-radius: 5px 5px 1px 1px; background: var(--c, var(--primary)); box-shadow: inset 0 9px 0 rgba(255,255,255,.22), inset 0 -14px 0 rgba(0,0,0,.12); flex: 0 1 24px; }
+.book.drop { animation: drop .6s cubic-bezier(.2,.9,.3,1.2) both; animation-delay: var(--d, 0s); }
+.book.lean { transform: rotate(-11deg); transform-origin: bottom left; margin-inline: 4px; }
+@keyframes drop { from { opacity: 0; translate: 0 -26px; } }
+.shelf-locked { justify-content: center; align-items: center; color: var(--text); font-size: .88rem; gap: .5rem; opacity: .75; }
+.plant { margin-inline-start: auto; width: 34px; height: 54px; position: relative; flex: none; }
+.plant::before { content: ""; position: absolute; bottom: 0; inset-inline: 5px; height: 22px; background: var(--amber); border-radius: 3px 3px 10px 10px; }
+.plant::after { content: ""; position: absolute; bottom: 20px; left: 8px; width: 18px; height: 30px; background: var(--sage); border-radius: 50% 50% 45% 45%; }

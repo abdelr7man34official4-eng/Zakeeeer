@@ -1,0 +1,67 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+    function isText(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+
+    function validSettings(s) {
+      return s is map
+        && s.keys().hasOnly(['theme', 'reduceMotion', 'dailyGoalMinutes'])
+        && s.keys().hasAll(['theme', 'reduceMotion', 'dailyGoalMinutes'])
+        && s.theme in ['light', 'dark', 'system']
+        && s.reduceMotion is bool
+        && s.dailyGoalMinutes is int
+        && s.dailyGoalMinutes >= 15 && s.dailyGoalMinutes <= 720;
+    }
+
+    function validProfile(d) {
+      return d.keys().hasOnly(['displayName','nameLower','university','major','bio','avatar','createdAt','updatedAt'])
+        && d.keys().hasAll(['displayName','nameLower','university','major','bio','avatar','createdAt','updatedAt'])
+        && isText(d.displayName, 2, 40)
+        && d.nameLower == d.displayName.lower()
+        && isText(d.university, 0, 60)
+        && isText(d.major, 0, 60)
+        && isText(d.bio, 0, 160)
+        && d.avatar in ['sage','ocean','sand','rose','plum','ink']
+        && d.updatedAt == request.time;
+    }
+
+    // بيانات خاصة: صاحبها فقط
+    match /users/{uid} {
+      allow get: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['email','settings','createdAt','updatedAt'])
+        && request.resource.data.keys().hasAll(['email','settings','createdAt','updatedAt'])
+        && request.resource.data.email == request.auth.token.email
+        && validSettings(request.resource.data.settings)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['settings','updatedAt'])
+        && validSettings(request.resource.data.settings)
+        && request.resource.data.updatedAt == request.time;
+      allow list, delete: if false;
+    }
+
+    // ملف عام (بدون بريد): يقرؤه المسجلون، ويعدله صاحبه فقط
+    match /profiles/{uid} {
+      allow get: if signedIn();
+      // البحث عن الطلاب سيُفتح في مرحلة الأصدقاء
+      allow list: if false;
+      allow create: if isOwner(uid)
+        && validProfile(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isOwner(uid)
+        && validProfile(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if false;
+    }
+
+    // أي شيء آخر مرفوض حتى نضيف قواعده في مرحلته
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

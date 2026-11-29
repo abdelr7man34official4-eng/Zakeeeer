@@ -1,0 +1,46 @@
+import { h } from "./dom.js";
+import { icon } from "./icons.js";
+import { brand, avatar } from "./components.js";
+import { toast } from "./toast.js";
+import { logout } from "../services/auth.service.js";
+import { errorMessage } from "../utils/errors.js";
+import { navigate } from "../core/router.js";
+
+export const NAV = [
+  ["/dashboard", "الرئيسية", "home"],
+  ["/missions", "مهامي", "missions"],
+  ["/study", "مذاكرة فردية", "timer"],
+  ["/library", "مكتبتي", "library"],
+  ["/rooms", "غرف المذاكرة", "rooms"],
+  ["/friends", "الأصدقاء", "friends"],
+  ["/leaderboard", "المتصدرون", "trophy"],
+  ["/stats", "الإحصائيات", "chart"],
+  ["/profile", "ملفي", "user"],
+  ["/settings", "الإعدادات", "settings"],
+];
+
+const link = ([path, label, name], active) =>
+  h("a", { class: "nav-link", href: `#${path}`, "aria-current": path === active ? "page" : null }, icon(name), h("span", {}, label));
+
+async function doLogout() {
+  try { await logout(); navigate("/"); }
+  catch (error) { toast(errorMessage(error), "error"); }
+}
+
+const logoutButton = () => h("button", { class: "btn btn-ghost logout", type: "button", onClick: doLogout }, icon("logout", 18), "تسجيل الخروج");
+
+export function appShell(content, active, profile) {
+  const sheet = h("div", { class: "card more-sheet", id: "more", hidden: true }, NAV.slice(4).map((n) => link(n, active)), logoutButton());
+  const more = h("button", {
+    class: "nav-link", type: "button", "aria-expanded": "false", "aria-controls": "more",
+    onClick: () => { sheet.hidden = !sheet.hidden; more.setAttribute("aria-expanded", String(!sheet.hidden)); },
+  }, icon("more"), h("span", {}, "المزيد"));
+
+  return h("div", { class: "shell" },
+    h("nav", { class: "card sidebar", "aria-label": "التنقل الرئيسي" }, brand("#/dashboard"), NAV.map((n) => link(n, active)), logoutButton()),
+    h("div", {},
+      h("div", { class: "mobile-head" }, brand("#/dashboard"), avatar(profile, "", { href: "#/profile", "aria-label": "ملفي" })),
+      h("main", { class: "main", id: "main", tabindex: "-1" }, content)),
+    h("nav", { class: "card tabbar", "aria-label": "تنقل الهاتف" }, NAV.slice(0, 4).map((n) => link(n, active)), more),
+    sheet);
+}

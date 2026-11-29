@@ -1,0 +1,74 @@
+import { h } from "./dom.js";
+import { icon } from "./icons.js";
+
+export const brand = (href = "#/") =>
+  h("a", { class: "brand", href }, h("img", { src: "assets/favicon.svg", alt: "" }), "ذاكر");
+
+export const pageHead = (title, subtitle) =>
+  h("header", { class: "page-head" }, h("h1", {}, title), h("p", { class: "muted" }, subtitle));
+
+export const avatar = (profile, extra = "", props = {}) =>
+  h(props.href ? "a" : "span", { class: `avatar ${extra}`, "data-color": profile.avatar, ...props }, Array.from(profile.displayName)[0]);
+
+export const stat = (label, value) =>
+  h("div", { class: "card stat" }, h("span", { class: "muted" }, label), h("strong", {}, String(value)));
+
+const COLORS = ["#2c5580", "#4f7d68", "#d9984a", "#a9555f", "#71548a", "#5c8fa8"];
+
+/** رسم مكتبة: books = عدد الكتب، shelves = رفوف مفتوحة، locked = رفوف مقفلة */
+export function bookcase({ books = 0, shelves = 1, locked = 1, animate = false, label }) {
+  const perShelf = 8;
+  let n = 0;
+  const rows = Array.from({ length: shelves }, () => {
+    const items = [];
+    while (items.length < perShelf && n < books) {
+      items.push(h("span", {
+        class: `book${animate ? " drop" : ""}`,
+        style: `--c:${COLORS[n % COLORS.length]};--h:${62 + ((n * 17) % 30)}px;--d:${n * 0.07}s`,
+      }));
+      n++;
+    }
+    return h("div", { class: "shelf" }, items, h("span", { class: "plant" }));
+  });
+  for (let i = 0; i < locked; i++) rows.push(h("div", { class: "shelf shelf-locked" }, icon("lock", 18), "رف مقفل"));
+  return h("div", { class: "bookcase", role: "img", "aria-label": label }, rows);
+}
+
+/** حقل نموذج مع رسالة خطأ مرتبطة به */
+export function field({ name, label, type = "text", hint, validate, control, ...props }) {
+  const id = `f-${name}`;
+  const input = control
+    ? h(control.tag, { id, name, ...props }, control.children || [])
+    : h("input", { id, name, type, ...props });
+  if (control && props.value != null) input.value = props.value;
+  const error = h("span", { class: "error", id: `${id}-error`, role: "alert" });
+  input.setAttribute("aria-describedby", error.id);
+  const el = h("div", { class: "field" }, h("label", { for: id }, label), input, hint && h("span", { class: "hint" }, hint), error);
+  return {
+    el, input,
+    check() {
+      const message = validate ? validate(input.value) : "";
+      error.textContent = message;
+      input.setAttribute("aria-invalid", String(Boolean(message)));
+      return !message;
+    },
+  };
+}
+
+/** يربط النموذج: تحقق، منع الإرسال المزدوج، وعرض الخطأ */
+export function bindForm(form, fields, onValid, onError) {
+  form.noValidate = true;
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const results = fields.map((f) => f.check());
+    if (results.includes(false)) { fields[results.indexOf(false)].input.focus(); return; }
+    const button = form.querySelector('[type="submit"]');
+    if (button.disabled) return;
+    const text = button.textContent;
+    button.disabled = true;
+    button.textContent = "لحظة…";
+    try { await onValid(); }
+    catch (error) { console.error(error); onError(error); }
+    finally { button.disabled = false; button.textContent = text; }
+  });
+}

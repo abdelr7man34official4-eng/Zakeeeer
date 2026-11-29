@@ -1,0 +1,22 @@
+# بنية البيانات
+
+## المنفذ في المرحلة الأولى
+| المسار | الحقول | القراءة | الكتابة |
+|---|---|---|---|
+| `users/{uid}` | email, settings{theme, reduceMotion, dailyGoalMinutes}, createdAt, updatedAt | صاحبه | صاحبه (الإعدادات فقط بعد الإنشاء) |
+| `profiles/{uid}` | displayName, nameLower, university, major, bio, avatar, createdAt, updatedAt | أي مسجل دخول (بالمعرف) | صاحبه |
+
+## مقترح للمراحل القادمة (غير منفذ، وتُكتب قواعده في مرحلته)
+| المطلوب | المسار المقترح | المرحلة |
+|---|---|---|
+| Subjects | `users/{uid}/subjects/{id}` | 2 |
+| Missions | `users/{uid}/missions/{id}` | 2 |
+| StudySessions | `users/{uid}/studySessions/{id}` | 3 |
+| Libraries | `libraries/{uid}` | 4 |
+| Books | `libraries/{uid}/books/{missionId}` (المعرف يمنع تكرار الكتاب) | 4 |
+| XP | `users/{uid}/progress/summary` | 5 |
+| Rewards | `users/{uid}/rewards/{sourceId}` (المعرف يمنع تكرار المكافأة) | 5 |
+| Achievements | `users/{uid}/achievements/{achievementId}` | 5 |
+| StudyRooms | `studyRooms/{roomId}` و`studyRooms/{roomId}/members/{uid}` | 6 |
+| RoomMessages | `studyRooms/{roomId}/messages/{id}` | 6 |
+| Friends | `friendRequests/{from_to}` و`friendships/{pairId}` | 7 |

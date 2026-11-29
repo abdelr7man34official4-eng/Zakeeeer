@@ -1,0 +1,30 @@
+.hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 3rem; align-items: center; padding-block: 3rem; }
+.hero h1 { font-size: clamp(2.1rem, 5.5vw, 3.6rem); }
+.hero p { font-size: 1.12rem; max-width: 34rem; }
+.actions { display: flex; gap: .7rem; flex-wrap: wrap; }
+.grid { display: grid; gap: 1.1rem; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
+.section { padding-block: 2rem; }
+.footer { padding-block: 2rem; color: var(--muted); }
+.auth-wrap { width: min(460px, 100% - 2rem); margin: 0 auto 3rem; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: .3rem; background: var(--bg-2); padding: .3rem; border-radius: 999px; margin-bottom: 1.3rem; }
+.tabs a { text-align: center; padding: .45rem; border-radius: 999px; text-decoration: none; color: var(--muted); font-weight: 600; }
+.tabs a[aria-current="page"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+.stat strong { display: block; font-family: var(--font-display); font-size: 2rem; }
+.stack { display: grid; gap: 1.1rem; }
+.split { display: grid; gap: 1.1rem; grid-template-columns: 1.4fr 1fr; align-items: start; }
+.avatar { --a: var(--sage); display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--a); color: #fff; font-weight: 600; font-size: 1.15rem; text-decoration: none; flex: none; }
+.avatar-lg { width: 92px; height: 92px; font-size: 2.3rem; }
+.avatar[data-color="sage"] { --a: #4f7d68; } .avatar[data-color="ocean"] { --a: #2c6d8f; }
+.avatar[data-color="sand"] { --a: #9a6b2f; } .avatar[data-color="rose"] { --a: #a9555f; }
+.avatar[data-color="plum"] { --a: #71548a; } .avatar[data-color="ink"] { --a: #2f4260; }
+.swatches { display: flex; gap: .7rem; flex-wrap: wrap; border: 0; padding: 0; margin: 0 0 1rem; }
+.swatches legend { font-weight: 600; margin-bottom: .4rem; }
+.swatches label { cursor: pointer; }
+.swatches input { position: absolute; opacity: 0; }
+.swatches input:checked + .avatar { outline: 3px solid var(--amber); outline-offset: 3px; }
+.swatches input:focus-visible + .avatar { outline: 3px dashed var(--primary); outline-offset: 3px; }
+.soon { text-align: center; padding: 2.5rem 1.4rem; }
+.soon ul { display: inline-block; text-align: start; }
+.profile-head { display: flex; gap: 1rem; align-items: center; margin-bottom: 1.2rem; flex-wrap: wrap; }
+.profile-head > div { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 860px) { .hero { grid-template-columns: minmax(0, 1fr); gap: 1.8rem; padding-block: 1.5rem; } .split { grid-template-columns: minmax(0, 1fr); } }

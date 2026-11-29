@@ -1,0 +1,10 @@
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export const validators = {
+  name: (v) => (v.trim().length < 2 || v.trim().length > 40 ? "الاسم يجب أن يكون من 2 إلى 40 حرفاً." : ""),
+  email: (v) => (EMAIL.test(v.trim()) ? "" : "اكتب بريداً إلكترونياً صحيحاً."),
+  newPassword: (v) => (v.length < 8 || !/\p{L}/u.test(v) || !/\d/.test(v) ? "كلمة المرور 8 خانات على الأقل وتحتوي على حرف ورقم." : ""),
+  password: (v) => (v ? "" : "اكتب كلمة المرور."),
+  maxText: (max) => (v) => (v.trim().length > max ? `الحد الأقصى ${max} حرفاً.` : ""),
+  goal: (v) => (Number.isInteger(Number(v)) && v >= 15 && v <= 720 ? "" : "اختر رقماً صحيحاً من 15 إلى 720 دقيقة."),
+};
