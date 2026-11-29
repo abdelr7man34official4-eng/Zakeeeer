@@ -10,6 +10,6 @@ export function h(tag, props = {}, ...children) {
     else el.setAttribute(key, value === true ? "" : value);
   }
   el.append(...children.flat().filter((c) => c != null && c !== false));
-  if (tag === "select" && props?.value != null) el.value = props.value;
+  if ((tag === "select" || tag === "progress") && props?.value != null) el.value = props.value;
   return el;
 }

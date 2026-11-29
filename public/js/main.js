@@ -9,6 +9,7 @@ import { isConfigured } from "./config/firebase-config.js";
 import { errorMessage } from "./utils/errors.js";
 import { routes } from "./routes.js";
 import { resetStudyData } from "./core/study-data.js";
+import { resetSessionData } from "./core/session-data.js";
 
 const root = document.getElementById("app");
 
@@ -50,6 +51,7 @@ async function startAuth() {
       const ticket = ++latest; // يتجاهل النتائج القديمة إذا تغير المستخدم أثناء التحميل
       if (!user) {
         resetStudyData();
+        resetSessionData();
         setState({ status: "guest", user: null, profile: null, settings: null, error: null });
         return;
       }

@@ -14,10 +14,16 @@
 
 `completedAt` يُكتب بوقت السيرفر فقط، وستعتمد عليه المكتبة والنقاط لاحقاً.
 
+## المنفذ في المرحلة الثالثة (كلها تحت `users/{uid}`)
+| المسار | الحقول | الصلاحية |
+|---|---|---|
+| `timer/active` | sessionId, missionId, missionTitle, subjectId, state, startedAt, segmentStartedAt, studySeconds, breakSeconds | صاحبه، بزيادة وقت محكومة بساعة السيرفر |
+| `timer/clock` | at | صاحبه (لقياس ساعة السيرفر) |
+| `studySessions/{sessionId}` | missionId, missionTitle, subjectId, studySeconds, breakSeconds, startedAt, endedAt | صاحبه، إنشاء فقط |
+
 ## مقترح للمراحل القادمة (غير منفذ، وتُكتب قواعده في مرحلته)
 | المطلوب | المسار المقترح | المرحلة |
 |---|---|---|
-| StudySessions | `users/{uid}/studySessions/{id}` | 3 |
 | Libraries | `libraries/{uid}` | 4 |
 | Books | `libraries/{uid}/books/{missionId}` (المعرف يمنع تكرار الكتاب) | 4 |
 | XP | `users/{uid}/progress/summary` | 5 |

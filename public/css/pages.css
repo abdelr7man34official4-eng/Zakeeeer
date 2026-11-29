@@ -54,3 +54,15 @@
 .next-list li { display: flex; justify-content: space-between; gap: .8rem; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding: .45rem 0; overflow-wrap: anywhere; }
 @media (max-width: 520px) { .form-row { grid-template-columns: minmax(0, 1fr); gap: 0; } .summary strong { font-size: 1.5rem; } }
 .filters .check input { width: 20px; min-height: 20px; padding: 0; }
+
+/* صفحة المذاكرة */
+.focus { text-align: center; padding-block: 2.2rem; overflow-wrap: anywhere; }
+.clock { font-size: clamp(3rem, 14vw, 6.5rem); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.center { justify-content: center; }
+.picker { max-width: 420px; margin-inline: auto; text-align: start; }
+.small { font-size: .85rem; }
+.focus .small { margin: 1rem 0 0; }
+.state-break { background: var(--amber); color: #1f3046; }
+.next-list li > span:first-child { min-width: 0; }
+progress { width: 100%; height: 12px; accent-color: var(--sage); margin-bottom: .8rem; }
+@media (max-width: 520px) { .summary.durations .card { padding-inline: .6rem; } .summary.durations strong { font-size: 1.05rem; } }

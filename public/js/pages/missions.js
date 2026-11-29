@@ -65,6 +65,7 @@ export function missionsPage({ state, onCleanup }) {
           m.priority === "high" && chip("أولوية عالية")),
         m.description && h("p", { class: "muted" }, m.description),
         h("div", { class: "actions" },
+          !done && h("a", { class: "btn btn-primary btn-small", href: `#/study?mission=${encodeURIComponent(m.id)}` }, "ابدأ المذاكرة"),
           h("button", { class: "btn-link", type: "button", onClick: () => missionDialog(uid, getData, m) }, "تعديل"),
           h("button", {
             class: "btn-link danger", type: "button",

@@ -1,6 +1,9 @@
 export function currentPath() {
   return location.hash.replace(/^#/, "").split("?")[0] || "/";
 }
+export function currentParam(name) {
+  return new URLSearchParams(location.hash.split("?")[1] || "").get(name);
+}
 export function navigate(path) {
   if (currentPath() === path) window.dispatchEvent(new HashChangeEvent("hashchange"));
   else location.hash = path;

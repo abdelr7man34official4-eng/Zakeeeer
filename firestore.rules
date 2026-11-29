@@ -89,6 +89,78 @@ service cloud.firestore {
           || subjectExists(uid, request.resource.data.subjectId));
     }
 
+    // ===== المرحلة 3: المذاكرة =====
+    function timerPath(uid) {
+      return /databases/$(database)/documents/users/$(uid)/timer/active;
+    }
+
+    // الزيادة لا تتجاوز الوقت الحقيقي المنقضي بساعة السيرفر، ولا 90 دقيقة متواصلة
+    function validGain(next, prev, since, counting) {
+      let gain = next - prev;
+      return next is int && next <= 21600
+        && ((counting && gain >= 0 && gain <= 5400 && gain <= (request.time - since).seconds())
+          || (!counting && gain == 0));
+    }
+
+    match /users/{uid}/timer/clock {
+      allow get: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['at'])
+        && request.resource.data.at == request.time;
+    }
+
+    // مؤقت واحد فقط لكل طالب
+    match /users/{uid}/timer/active {
+      allow get, delete: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['sessionId','missionId','missionTitle','subjectId','state','startedAt','segmentStartedAt','studySeconds','breakSeconds'])
+        && request.resource.data.keys().hasAll(['sessionId','missionId','missionTitle','subjectId','state','startedAt','segmentStartedAt','studySeconds','breakSeconds'])
+        && isText(request.resource.data.sessionId, 10, 40)
+        && isText(request.resource.data.missionId, 1, 40)
+        && request.resource.data.state == 'running'
+        && request.resource.data.startedAt == request.time
+        && request.resource.data.segmentStartedAt == request.time
+        && request.resource.data.studySeconds == 0
+        && request.resource.data.breakSeconds == 0
+        && !exists(/databases/$(database)/documents/users/$(uid)/studySessions/$(request.resource.data.sessionId))
+        && validTimerMission(uid, request.resource.data);
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state','segmentStartedAt','studySeconds','breakSeconds'])
+        && request.resource.data.state in ['running','paused','break']
+        && request.resource.data.state != resource.data.state
+        && request.resource.data.segmentStartedAt == request.time
+        && validGain(request.resource.data.studySeconds, resource.data.studySeconds,
+             resource.data.segmentStartedAt, resource.data.state == 'running')
+        && validGain(request.resource.data.breakSeconds, resource.data.breakSeconds,
+             resource.data.segmentStartedAt, resource.data.state == 'break');
+    }
+
+    function validTimerMission(uid, t) {
+      let m = get(/databases/$(database)/documents/users/$(uid)/missions/$(t.missionId)).data;
+      return m.status == 'pending' && m.title == t.missionTitle && m.subjectId == t.subjectId;
+    }
+
+    // السجل: يُنشأ فقط من مؤقت جارٍ يُحذف في نفس العملية، ولا يُعدَّل ولا يُحذف
+    function validRecord(uid, id, s) {
+      let t = get(timerPath(uid)).data;
+      return s.keys().hasOnly(['missionId','missionTitle','subjectId','studySeconds','breakSeconds','startedAt','endedAt'])
+        && s.keys().hasAll(['missionId','missionTitle','subjectId','studySeconds','breakSeconds','startedAt','endedAt'])
+        && t.sessionId == id
+        && s.missionId == t.missionId && s.missionTitle == t.missionTitle && s.subjectId == t.subjectId
+        && s.startedAt == t.startedAt && s.endedAt == request.time
+        && s.studySeconds >= 60
+        && validGain(s.studySeconds, t.studySeconds, t.segmentStartedAt, t.state == 'running')
+        && validGain(s.breakSeconds, t.breakSeconds, t.segmentStartedAt, t.state == 'break');
+    }
+
+    match /users/{uid}/studySessions/{sessionId} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && validRecord(uid, sessionId, request.resource.data)
+        && !existsAfter(timerPath(uid));
+      allow update, delete: if false;
+    }
+
     // بيانات خاصة: صاحبها فقط
     match /users/{uid} {
       allow get: if isOwner(uid);
