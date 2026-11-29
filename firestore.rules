@@ -161,6 +161,160 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // ===== المرحلة 4: المكتبة =====
+    // كتاب واحد لكل مهمة مكتملة، ويطابق بياناتها
+    function validBook(uid, missionId, b) {
+      let m = get(/databases/$(database)/documents/users/$(uid)/missions/$(missionId)).data;
+      return b.keys().hasOnly(['title','subjectId','subjectName','color','completedAt'])
+        && b.keys().hasAll(['title','subjectId','subjectName','color','completedAt'])
+        && m.status == 'done'
+        && b.title == m.title && b.subjectId == m.subjectId && b.completedAt == m.completedAt
+        && isText(b.subjectName, 0, 40)
+        && b.color in ['sage','ocean','sand','rose','plum','ink'];
+    }
+
+    match /libraries/{uid} {
+      allow get: if isOwner(uid);
+      // شروط فتح العناصر تُطبق في الواجهة لأن القواعد لا تستطيع عد الكتب
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['wood','wall','decor','updatedAt'])
+        && request.resource.data.keys().hasAll(['wood','wall','decor','updatedAt'])
+        && request.resource.data.wood in ['oak','walnut','white','navy']
+        && request.resource.data.wall in ['cream','sage','sky','night']
+        && request.resource.data.decor is list
+        && request.resource.data.decor.hasOnly(['plant','lamp','clock','rug','chair','globe','frame'])
+        && request.resource.data.decor.size() <= 7
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    match /libraries/{uid}/books/{missionId} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid) && validBook(uid, missionId, request.resource.data);
+      // يُحذف الكتاب فقط إذا لم تعد مهمته مكتملة
+      allow delete: if isOwner(uid)
+        && (!exists(/databases/$(database)/documents/users/$(uid)/missions/$(missionId))
+          || get(/databases/$(database)/documents/users/$(uid)/missions/$(missionId)).data.status != 'done');
+    }
+
+    // ===== المرحلة 5: النقاط =====
+    function userDoc(uid, col, id) {
+      return /databases/$(database)/documents/users/$(uid)/$(col)/$(id);
+    }
+    // يوم ذاكر بتوقيت القاهرة (UTC+2)
+    function dayOf(t) { return math.floor((t.toMillis() + 7200000) / 86400000); }
+
+    function unchanged(next, prev, allowed) {
+      return next.diff(prev).affectedKeys().hasOnly(allowed.concat(['xp','lastReward','updatedAt']));
+    }
+
+    function missionReward(uid, r, next, prev) {
+      let m = get(userDoc(uid, 'missions', r.sourceId)).data;
+      let day = dayOf(m.completedAt);
+      let count = day == prev.missionDay ? prev.missionsToday + 1 : 1;
+      return m.status == 'done' && day >= prev.missionDay && count <= 5 && r.amount == 10
+        && next.missionDay == day && next.missionsToday == count && next.missions == prev.missions + 1
+        && unchanged(next, prev, ['missionDay','missionsToday','missions']);
+    }
+
+    function sessionReward(uid, r, next, prev) {
+      let s = get(userDoc(uid, 'studySessions', r.sourceId)).data;
+      return s.studySeconds >= 300
+        && sessionEffect(r, next, prev, s.studySeconds, dayOf(s.endedAt))
+        && unchanged(next, prev, ['studyDay','dayStudy','streak','bestStreak','sessions','studySeconds']);
+    }
+
+    function sessionEffect(r, next, prev, seconds, day) {
+      let newDay = day > prev.studyDay;
+      let streak = !newDay ? prev.streak : (day == prev.studyDay + 1 ? prev.streak + 1 : 1);
+      let bonus = newDay && streak >= 2 ? 5 * (streak < 7 ? streak : 7) : 0;
+      return r.amount == math.floor(seconds / 60) + bonus
+        && next.studyDay == (day >= prev.studyDay ? day : prev.studyDay)
+        && next.dayStudy == (day < prev.studyDay ? prev.dayStudy : (newDay ? seconds : prev.dayStudy + seconds))
+        && next.streak == streak
+        && next.bestStreak == (streak > prev.bestStreak ? streak : prev.bestStreak)
+        && next.sessions == prev.sessions + 1
+        && next.studySeconds == prev.studySeconds + seconds;
+    }
+
+    function goalReward(uid, r, next, prev) {
+      let goal = get(/databases/$(database)/documents/users/$(uid)).data.settings.dailyGoalMinutes;
+      let half = math.floor(goal / 2);
+      return r.sourceId == string(prev.studyDay) && prev.studyDay > 0 && prev.goalDay < prev.studyDay
+        && prev.dayStudy >= goal * 60 && r.amount == (half < 60 ? half : 60)
+        && next.goalDay == prev.studyDay
+        && unchanged(next, prev, ['goalDay']);
+    }
+
+    // الرصيد يزيد فقط مع إنشاء مكافأة جديدة في نفس العملية
+    function validClaim(uid, next, prev) {
+      let id = next.lastReward;
+      let r = getAfter(userDoc(uid, 'rewards', id)).data;
+      return !exists(userDoc(uid, 'rewards', id))
+        && id == r.type + '_' + r.sourceId
+        && next.xp == prev.xp + r.amount
+        && ((r.type == 'mission' && missionReward(uid, r, next, prev))
+          || (r.type == 'session' && sessionReward(uid, r, next, prev))
+          || (r.type == 'goal' && goalReward(uid, r, next, prev)));
+    }
+
+    function price(item) {
+      return {'decor-lamp':60,'decor-clock':120,'decor-rug':160,'decor-chair':250,'decor-globe':320,'decor-frame':450,
+        'wood-walnut':100,'wood-white':200,'wood-navy':350,'wall-sage':80,'wall-sky':180,'wall-night':280,'showcase':150}[item];
+    }
+
+    // شراء عنصر واحد جديد بسعره، دون تجاوز الرصيد
+    function validPurchase(next, prev) {
+      let item = next.owned[next.owned.size() - 1];
+      return next.diff(prev).affectedKeys().hasOnly(['owned','spent','updatedAt'])
+        && next.owned.size() == prev.owned.size() + 1
+        && next.owned == prev.owned.concat([item])
+        && !(item in prev.owned)
+        && next.spent == prev.spent + price(item)
+        && next.spent <= prev.xp;
+    }
+
+    match /users/{uid}/progress/summary {
+      allow get: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data == {'xp':0,'spent':0,'owned':[],'missions':0,'sessions':0,'studySeconds':0,
+          'missionDay':0,'missionsToday':0,'studyDay':0,'dayStudy':0,'streak':0,'bestStreak':0,'goalDay':0,
+          'lastReward':'','updatedAt':request.time};
+      allow update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(resource.data.keys())
+        && request.resource.data.updatedAt == request.time
+        && (request.resource.data.lastReward != resource.data.lastReward
+          ? validClaim(uid, request.resource.data, resource.data)
+          : validPurchase(request.resource.data, resource.data));
+    }
+
+    match /users/{uid}/rewards/{id} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['type','sourceId','amount','createdAt'])
+        && request.resource.data.createdAt == request.time
+        && get(userDoc(uid, 'progress', 'summary')).data.lastReward != id
+        && getAfter(userDoc(uid, 'progress', 'summary')).data.lastReward == id;
+      allow update, delete: if false;
+    }
+
+    function earned(id, s) {
+      return (id == 'first_session' && s.sessions >= 1) || (id == 'sessions10' && s.sessions >= 10)
+        || (id == 'hours10' && s.studySeconds >= 36000) || (id == 'hours50' && s.studySeconds >= 180000)
+        || (id == 'first_mission' && s.missions >= 1) || (id == 'missions10' && s.missions >= 10)
+        || (id == 'missions25' && s.missions >= 25) || (id == 'streak3' && s.bestStreak >= 3)
+        || (id == 'streak7' && s.bestStreak >= 7) || (id == 'streak30' && s.bestStreak >= 30)
+        || (id == 'xp1000' && s.xp >= 1000);
+    }
+
+    match /users/{uid}/achievements/{id} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['unlockedAt'])
+        && request.resource.data.unlockedAt == request.time
+        && earned(id, get(userDoc(uid, 'progress', 'summary')).data);
+      allow update, delete: if false;
+    }
+
     // بيانات خاصة: صاحبها فقط
     match /users/{uid} {
       allow get: if isOwner(uid);

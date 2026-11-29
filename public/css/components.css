@@ -61,3 +61,27 @@
 .subject-row { border-bottom: 1px solid var(--line); padding-bottom: .9rem; margin-bottom: .9rem; }
 .toast-inline { position: sticky; top: 0; z-index: 2; border-radius: var(--radius-sm); margin-bottom: .6rem; }
 .btn-small { min-height: 38px; padding: .25rem 1rem; font-size: .9rem; }
+
+/* غرفة المكتبة */
+.room { --wall: #ece3cf; border-radius: 24px; padding: .8rem .8rem 0; background: var(--wall); overflow: hidden; }
+.room[data-wall="sage"] { --wall: #cfe0d3; } .room[data-wall="sky"] { --wall: #cfe0ee; } .room[data-wall="night"] { --wall: #2b3a55; }
+.room[data-wood="walnut"] { --wood: #7a5238; --wood-dark: #53361f; }
+.room[data-wood="white"] { --wood: #d9d4c8; --wood-dark: #b9b2a3; }
+.room[data-wood="navy"] { --wood: #355275; --wood-dark: #223853; }
+.room.plain { padding: 0; background: none; }
+.room-top { display: flex; justify-content: space-evenly; align-items: flex-end; min-height: 20px; }
+.room-floor { display: flex; justify-content: space-between; align-items: flex-end; min-height: 30px; padding: 0 1rem .5rem; margin: 0 -.8rem; border-bottom: 14px solid var(--wood-dark); }
+.room-floor.has-rug { background: radial-gradient(ellipse 45% 22px at 50% 100%, #a9555f 0 70%, #d9984a 72% 88%, transparent 90%); }
+.room-floor .decor-plant { margin-inline-start: auto; }
+.shelf-books { height: 124px; gap: 4px; padding-inline: 8px; }
+.shelf-books + .shelf-locked, .room .shelf-locked { height: 64px; text-align: center; padding-inline: .5rem; }
+.spine { --c: #2f4260; flex: 0 1 34px; min-width: 0; height: var(--h); display: flex; align-items: center; justify-content: center; padding: 10px 0; overflow: hidden; border: 0; border-radius: 5px 5px 2px 2px; background: var(--c); color: #fff; font-family: inherit; box-shadow: inset 0 7px 0 rgba(255,255,255,.22), inset 0 -7px 0 rgba(0,0,0,.18); }
+button.spine { cursor: pointer; transition: translate .18s; }
+button.spine:hover, button.spine:focus-visible { translate: 0 -6px; }
+.spine span { writing-mode: vertical-rl; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 100%; font-size: .72rem; line-height: 1.2; }
+.spine[data-color="sage"] { --c: #4f7d68; } .spine[data-color="ocean"] { --c: #2c6d8f; } .spine[data-color="sand"] { --c: #9a6b2f; }
+.spine[data-color="rose"] { --c: #a9555f; } .spine[data-color="plum"] { --c: #71548a; }
+.spine.fresh { animation: book-in .9s cubic-bezier(.2,.9,.3,1.2) both; animation-delay: var(--d); }
+@keyframes book-in { 0% { opacity: 0; translate: 0 -40px; scale: 1.15; } 70% { opacity: 1; translate: 0 0; scale: 1; filter: brightness(1.5); } 100% { filter: none; } }
+.showcase { height: auto; min-height: 58px; flex-wrap: wrap; justify-content: center; align-items: center; padding-block: .5rem; font-size: .8rem; color: var(--text); }
+.room .medal { background: #f3d58f; color: #3b2c0c; border: 2px solid #b8862c; border-radius: 999px; padding: .05rem .7rem; font-size: .75rem; font-weight: 600; }

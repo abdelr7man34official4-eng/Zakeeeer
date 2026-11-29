@@ -1,9 +1,13 @@
 import { h } from "../ui/dom.js";
-import { pageHead, bookcase } from "../ui/components.js";
+import { pageHead } from "../ui/components.js";
+import { libraryRoom } from "../ui/library-view.js";
+import { watchLibraryData } from "../core/library-data.js";
+import { byCompletion } from "../utils/library-logic.js";
 import { watchStudy } from "../core/study-data.js";
 import { sortMissions, dueLabel, todayString } from "../utils/mission-logic.js";
 import { watchSessionData } from "../core/session-data.js";
 import { sumStudy, sessionsOfDay, formatDuration } from "../utils/timer-logic.js";
+import { progressSection } from "../ui/progress-view.js";
 import { errorMessage } from "../utils/errors.js";
 
 export function dashboardPage({ state, onCleanup }) {
@@ -39,15 +43,25 @@ export function dashboardPage({ state, onCleanup }) {
     ].filter(Boolean));
   }));
 
+  const shelf = h("div", {}, h("p", { class: "muted" }, "جارٍ التحميل…"));
+  onCleanup(watchLibraryData(user.uid, (data) => {
+    if (data.status === "loading") return;
+    if (data.status === "error") { shelf.replaceChildren(h("p", { class: "notice notice-danger" }, errorMessage(data.error))); return; }
+    shelf.replaceChildren(
+      libraryRoom(byCompletion(data.books), data.look, { maxShelves: 2 }),
+      h("p", { class: "muted" }, data.books.length ? `في مكتبتك ${data.books.length} من الكتب.` : "أكمل مهمة ليظهر أول كتاب."),
+      h("a", { class: "btn btn-ghost", href: "#/library" }, "ادخل مكتبتك"));
+  }));
+
   return h("div", {},
     pageHead(`أهلاً، ${profile.displayName}`, "ما الذي ستنجزه اليوم؟"),
     h("div", { class: "split" },
       h("div", { class: "stack" },
         h("section", { class: "card" }, h("h2", {}, "التالي في قائمتك"), next),
         h("section", { class: "card" }, h("h2", {}, "مكتبتك"),
-          bookcase({ books: 0, shelves: 1, locked: 2, label: "مكتبة فارغة برف مفتوح ورفين مقفلين" }),
-          h("p", { class: "muted", style: "margin-top:1rem" }, "ستتحول المهام المكتملة إلى كتب عند تفعيل المكتبة في المرحلة 4."))),
+          shelf)),
       h("div", { class: "stack" },
+        progressSection(user.uid, onCleanup),
         h("section", { class: "card" }, h("h2", {}, "هدفك اليومي"), today),
         h("section", { class: "card" }, h("h2", {}, "ملفك"),
           h("p", { class: "muted" }, profile.major ? "يمكنك تعديل ملفك في أي وقت." : "أضف جامعتك وتخصصك."),

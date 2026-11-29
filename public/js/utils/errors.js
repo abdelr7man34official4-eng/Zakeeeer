@@ -11,6 +11,8 @@ const MESSAGES = {
   "auth/operation-not-allowed": "فعّل طريقة Email/Password من Firebase Console.",
   "auth/configuration-not-found": "لم تُفعّل خدمة Authentication في Firebase Console بعد.",
   "auth/api-key-not-valid.-please-pass-a-valid-api-key.": "مفتاح apiKey في ملف الإعدادات غير صحيح.",
+  "shop/owned": "تملك هذا العنصر بالفعل.",
+  "shop/poor": "رصيدك لا يكفي.",
   "study/active-exists": "لديك جلسة جارية بالفعل. أنهها أولاً.",
   "study/gone": "تغيرت هذه الجلسة من جهاز أو نافذة أخرى.",
   "study/too-short": "لا تُسجل جلسة أقل من دقيقة مذاكرة.",

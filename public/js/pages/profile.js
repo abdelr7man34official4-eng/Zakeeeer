@@ -4,11 +4,12 @@ import { toast } from "../ui/toast.js";
 import { saveProfile, AVATARS } from "../services/user.service.js";
 import { validators } from "../utils/validators.js";
 import { errorMessage } from "../utils/errors.js";
+import { progressSection } from "../ui/progress-view.js";
 import { setState } from "../core/store.js";
 
 const COLOR_NAMES = { sage: "أخضر", ocean: "أزرق", sand: "رملي", rose: "وردي", plum: "بنفسجي", ink: "كحلي" };
 
-export function profilePage({ state }) {
+export function profilePage({ state, onCleanup }) {
   const { user, profile } = state;
   const name = field({ name: "displayName", label: "الاسم", value: profile.displayName, maxlength: 40, validate: validators.name });
   const university = field({ name: "university", label: "الجامعة", value: profile.university, maxlength: 60, validate: validators.maxText(60) });
@@ -36,5 +37,5 @@ export function profilePage({ state }) {
     pageHead("ملفي", "اسمك وصورتك وتخصصك ظاهرة للطلاب المسجلين. بريدك يبقى خاصاً."),
     h("div", { class: "profile-head" }, avatar(profile, "avatar-lg"),
       h("div", {}, h("h2", {}, profile.displayName), h("p", { class: "muted", dir: "ltr" }, user.email))),
-    form);
+    h("div", { class: "stack" }, progressSection(user.uid, onCleanup, { details: true }), form));
 }

@@ -10,6 +10,8 @@ import { errorMessage } from "./utils/errors.js";
 import { routes } from "./routes.js";
 import { resetStudyData } from "./core/study-data.js";
 import { resetSessionData } from "./core/session-data.js";
+import { startRewards, stopRewards } from "./core/progress-data.js";
+import { startLibrary, stopLibrary } from "./core/library-data.js";
 
 const root = document.getElementById("app");
 
@@ -50,6 +52,8 @@ async function startAuth() {
     await watchAuth(async (user) => {
       const ticket = ++latest; // يتجاهل النتائج القديمة إذا تغير المستخدم أثناء التحميل
       if (!user) {
+        stopRewards();
+        stopLibrary();
         resetStudyData();
         resetSessionData();
         setState({ status: "guest", user: null, profile: null, settings: null, error: null });
@@ -61,7 +65,9 @@ async function startAuth() {
         const data = await loadUserData(user.uid);
         if (ticket !== latest) return;
         applyPrefs(data.settings);
+        startLibrary(user.uid);
         setState({ status: "ready", ...data, error: null });
+        startRewards(user.uid);
       } catch (error) {
         console.error(error);
         if (ticket === latest) setState({ status: "error", error });

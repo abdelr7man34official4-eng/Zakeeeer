@@ -5,13 +5,17 @@ export async function watchStudyData(uid, onChange, onError) {
   const { db, fs } = await getFirebase();
   const data = {};
   const pending = {};
+  const confirmed = {};
   const stops = ["missions", "subjects"].map((name) =>
     fs.onSnapshot(fs.collection(db, "users", uid, name), { includeMetadataChanges: true }, (snap) => {
       // نتجاهل أول نتيجة فارغة من الذاكرة قبل وصول رد السيرفر
       if (!data[name] && snap.metadata.fromCache && snap.empty && !snap.metadata.hasPendingWrites) return;
       data[name] = snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }));
       pending[name] = snap.metadata.hasPendingWrites;
-      if (data.missions && data.subjects) onChange({ ...data, syncing: pending.missions || pending.subjects });
+      confirmed[name] = !snap.metadata.fromCache && !snap.metadata.hasPendingWrites;
+      if (data.missions && data.subjects) {
+        onChange({ ...data, syncing: pending.missions || pending.subjects, confirmed: confirmed.missions && confirmed.subjects });
+      }
     }, onError));
   return () => stops.forEach((stop) => stop());
 }

@@ -69,7 +69,7 @@ export function missionsPage({ state, onCleanup }) {
           h("button", { class: "btn-link", type: "button", onClick: () => missionDialog(uid, getData, m) }, "تعديل"),
           h("button", {
             class: "btn-link danger", type: "button",
-            onClick: () => confirmDialog("حذف المهمة", `هل تريد حذف «${m.title}»؟ لا يمكن التراجع.`, "حذف", () => runWrite(deleteMission(uid, m.id), "حُذفت المهمة.")),
+            onClick: () => confirmDialog("حذف المهمة", `هل تريد حذف «${m.title}»؟ ${done ? "سيُزال كتابها من مكتبتك. " : ""}لا يمكن التراجع.`, "حذف", () => runWrite(deleteMission(uid, m.id), "حُذفت المهمة.")),
           }, "حذف"))));
   }
 

@@ -33,17 +33,21 @@ export async function watchSessions(uid, onChange, onError) {
   const { db, fs } = await getFirebase();
   await syncClock(uid);
   const data = {};
-  const emit = () => { if ("sessions" in data && "timer" in data) onChange({ ...data }); };
+  const confirmed = {};
+  const settled = (snap) => !snap.metadata.fromCache && !snap.metadata.hasPendingWrites;
+  const emit = () => { if ("sessions" in data && "timer" in data) onChange({ ...data, confirmed: Boolean(confirmed.sessions) }); };
   const options = { includeMetadataChanges: true };
   const stops = [
     fs.onSnapshot(fs.collection(db, "users", uid, "studySessions"), options, (snap) => {
       if (!data.sessions && snap.metadata.fromCache && snap.empty) return;
       data.sessions = snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }));
+      confirmed.sessions = settled(snap);
       emit();
     }, onError),
     fs.onSnapshot(fs.doc(db, "users", uid, "timer", "active"), options, (snap) => {
       if (data.timer === undefined && snap.metadata.fromCache && !snap.exists()) return;
       data.timer = snap.exists() ? snap.data({ serverTimestamps: "estimate" }) : null;
+      confirmed.timer = settled(snap);
       emit();
     }, onError),
   ];
