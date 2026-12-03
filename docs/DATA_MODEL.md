@@ -36,9 +36,26 @@
 | `rewards/{type_sourceId}` | type, sourceId, amount, createdAt | صاحبه، إنشاء فقط |
 | `achievements/{id}` | unlockedAt | صاحبه، إنشاء فقط عند تحقق الشرط |
 
-## مقترح للمراحل القادمة (غير منفذ، وتُكتب قواعده في مرحلته)
-| المطلوب | المسار المقترح | المرحلة |
+## المنفذ في المرحلة السادسة
+| المسار | الحقول | الصلاحية |
 |---|---|---|
-| StudyRooms | `studyRooms/{roomId}` و`studyRooms/{roomId}/members/{uid}` | 6 |
-| RoomMessages | `studyRooms/{roomId}/messages/{id}` | 6 |
-| Friends | `friendRequests/{from_to}` و`friendships/{pairId}` | 7 |
+| `studyRooms/{code}` | name, ownerId, ownerName, durationMinutes, maxMembers, memberCount, status, startedAt, endedAt, createdAt | قراءة بالكود لأي مسجل (بدون قائمة)، والتعديل مقيد بالمضيف أو الانضمام أو المغادرة أو انتهاء الوقت |
+| `studyRooms/{code}/members/{uid}` | displayName, avatar, status, joinedAt | يقرؤها الأعضاء، وكل عضو يعدل حالته فقط |
+| `studyRooms/{code}/messages/{id}` | uid, name, text, createdAt | الأعضاء، إنشاء فقط |
+| `users/{uid}/myRooms/{code}` | name, createdAt | صاحبها |
+
+## المنفذ في المرحلة السابعة
+| المسار | الحقول | الصلاحية |
+|---|---|---|
+| `friendRequests/{from_to}` | from, to, createdAt | يقرؤها الطرفان؛ ينشئها المرسل فقط (بشرط ألا يكونا صديقين ولا طلب معاكس)؛ يحذفها الطرفان |
+| `friendships/{pairId}` | users[2], createdAt | يقرؤها الطرفان؛ تُنشأ بقبول طلب موجود مع حذفه في الدفعة نفسها؛ يحذفها أي طرف. `pairId` = المعرفان مرتبين مفصولين بـ `_` |
+| `scores/{period}_{uid}` | uid, period (`w2969` أسبوع، `m202612` شهر), points, missions, lastReward, updatedAt | قراءة بالمعرف لأي مسجل (لا قائمة)؛ لا تزيد إلا مع مكافأة جديدة تُنشأ في نفس الدفعة، وبقيمتها |
+| `challenges/{id}` | title, creatorId, period, participants[], members[], createdAt | يقرؤها المشاركون؛ المنشئ يحذف؛ المدعو يقبل (يضيف نفسه إلى members) أو يرفض/ينسحب |
+
+للأصدقاء فقط (إضافة إلى المالك): قراءة `libraries/{uid}` و`libraries/{uid}/books` و`users/{uid}/progress/summary` و`users/{uid}/achievements`.
+`profiles` صارت قابلة للبحث بحد أقصى 20 نتيجة لكل استعلام.
+
+الأسبوع: يبدأ السبت. `week = floor((day − 2) / 7)` حيث `day = floor((ms + 2h) / يوم)`. الشهر: `year*100 + month` بعد إضافة ساعتين (UTC+2).
+
+## مقترح للمراحل القادمة
+لا شيء إضافي مقترح. المرحلة 8 اختبار نهائي ومراجعة.

@@ -6,6 +6,12 @@ service cloud.firestore {
     function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
     function isText(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
 
+    // ===== المرحلة 7: الأصدقاء =====
+    // معرف الصداقة واحد للطرفين مهما كان الترتيب
+    function pairId(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
+    function friendPath(a, b) { return /databases/$(database)/documents/friendships/$(pairId(a, b)); }
+    function areFriends(uid) { return signedIn() && exists(friendPath(request.auth.uid, uid)); }
+
     function validSettings(s) {
       return s is map
         && s.keys().hasOnly(['theme', 'reduceMotion', 'dailyGoalMinutes'])
@@ -174,7 +180,7 @@ service cloud.firestore {
     }
 
     match /libraries/{uid} {
-      allow get: if isOwner(uid);
+      allow get: if isOwner(uid) || areFriends(uid);
       // شروط فتح العناصر تُطبق في الواجهة لأن القواعد لا تستطيع عد الكتب
       allow create, update: if isOwner(uid)
         && request.resource.data.keys().hasOnly(['wood','wall','decor','updatedAt'])
@@ -188,7 +194,7 @@ service cloud.firestore {
     }
 
     match /libraries/{uid}/books/{missionId} {
-      allow read: if isOwner(uid);
+      allow read: if isOwner(uid) || areFriends(uid);
       allow create, update: if isOwner(uid) && validBook(uid, missionId, request.resource.data);
       // يُحذف الكتاب فقط إذا لم تعد مهمته مكتملة
       allow delete: if isOwner(uid)
@@ -274,7 +280,7 @@ service cloud.firestore {
     }
 
     match /users/{uid}/progress/summary {
-      allow get: if isOwner(uid);
+      allow get: if isOwner(uid) || areFriends(uid);
       allow create: if isOwner(uid)
         && request.resource.data == {'xp':0,'spent':0,'owned':[],'missions':0,'sessions':0,'studySeconds':0,
           'missionDay':0,'missionsToday':0,'studyDay':0,'dayStudy':0,'streak':0,'bestStreak':0,'goalDay':0,
@@ -307,12 +313,232 @@ service cloud.firestore {
     }
 
     match /users/{uid}/achievements/{id} {
-      allow read: if isOwner(uid);
+      allow read: if isOwner(uid) || areFriends(uid);
       allow create: if isOwner(uid)
         && request.resource.data.keys().hasOnly(['unlockedAt'])
         && request.resource.data.unlockedAt == request.time
         && earned(id, get(userDoc(uid, 'progress', 'summary')).data);
       allow update, delete: if false;
+    }
+
+    // ===== المرحلة 6: غرف المذاكرة =====
+    // معرف الغرفة هو كودها (8 حروف وأرقام)
+    function roomPath(code) { return /databases/$(database)/documents/studyRooms/$(code); }
+    function memberPath(code, uid) { return /databases/$(database)/documents/studyRooms/$(code)/members/$(uid); }
+    function isMember(code) { return signedIn() && exists(memberPath(code, request.auth.uid)); }
+    function expired(r) {
+      return r.startedAt != null && request.time.toMillis() >= r.startedAt.toMillis() + r.durationMinutes * 60000;
+    }
+
+    function validNewRoom(d) {
+      let keys = ['name','ownerId','ownerName','durationMinutes','maxMembers','memberCount','status','startedAt','endedAt','createdAt'];
+      return d.keys().hasOnly(keys) && d.keys().hasAll(keys)
+        && d.ownerId == request.auth.uid
+        && isText(d.name, 2, 40) && isText(d.ownerName, 1, 40)
+        && d.durationMinutes is int && d.durationMinutes >= 15 && d.durationMinutes <= 240
+        && d.maxMembers is int && d.maxMembers >= 2 && d.maxMembers <= 20
+        && d.memberCount == 1 && d.status == 'waiting'
+        && d.startedAt == null && d.endedAt == null && d.createdAt == request.time;
+    }
+
+    function ownerChange(code, next, prev) {
+      return prev.ownerId == request.auth.uid
+        && ((prev.status == 'waiting' && next.status == 'running' && next.startedAt == request.time
+              && next.diff(prev).affectedKeys().hasOnly(['status','startedAt']))
+          || (prev.status in ['waiting','running'] && next.status == 'ended' && next.endedAt == request.time
+              && next.diff(prev).affectedKeys().hasOnly(['status','endedAt'])));
+    }
+
+    // انضمام: عدد جديد بزيادة واحدة، ومستند المشارك يُنشأ في نفس العملية
+    function joinChange(code, next, prev) {
+      return next.diff(prev).affectedKeys().hasOnly(['memberCount'])
+        && next.memberCount == prev.memberCount + 1 && next.memberCount <= prev.maxMembers
+        && prev.status != 'ended'
+        && !exists(memberPath(code, request.auth.uid)) && existsAfter(memberPath(code, request.auth.uid));
+    }
+
+    function leaveChange(code, next, prev) {
+      return next.diff(prev).affectedKeys().hasOnly(['memberCount'])
+        && next.memberCount == prev.memberCount - 1
+        && prev.ownerId != request.auth.uid
+        && exists(memberPath(code, request.auth.uid)) && !existsAfter(memberPath(code, request.auth.uid));
+    }
+
+    // أي مشارك يغلق الغرفة بعد انتهاء المدة فعلاً (بساعة السيرفر)
+    function expiryEnd(code, next, prev) {
+      return isMember(code) && prev.status == 'running' && expired(prev)
+        && next.status == 'ended' && next.endedAt == request.time
+        && next.diff(prev).affectedKeys().hasOnly(['status','endedAt']);
+    }
+
+    match /studyRooms/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn() && code.matches('^[A-Z2-9]{8}$')
+        && validNewRoom(request.resource.data)
+        && existsAfter(memberPath(code, request.auth.uid));
+      allow update: if signedIn()
+        && (ownerChange(code, request.resource.data, resource.data)
+          || joinChange(code, request.resource.data, resource.data)
+          || leaveChange(code, request.resource.data, resource.data)
+          || expiryEnd(code, request.resource.data, resource.data));
+      allow delete: if false;
+    }
+
+    function validMember(d) {
+      return d.keys().hasOnly(['displayName','avatar','status','joinedAt'])
+        && d.keys().hasAll(['displayName','avatar','status','joinedAt'])
+        && isText(d.displayName, 1, 40)
+        && d.avatar in ['sage','ocean','sand','rose','plum','ink']
+        && d.status == 'studying' && d.joinedAt == request.time;
+    }
+
+    match /studyRooms/{code}/members/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isMember(code));
+      allow list: if isMember(code);
+      allow create: if isOwner(uid) && validMember(request.resource.data)
+        && (exists(roomPath(code))
+          ? (get(roomPath(code)).data.status != 'ended'
+              && getAfter(roomPath(code)).data.memberCount == get(roomPath(code)).data.memberCount + 1)
+          : getAfter(roomPath(code)).data.ownerId == uid);
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['studying','break']
+        && get(roomPath(code)).data.status != 'ended';
+      allow delete: if isOwner(uid)
+        && get(roomPath(code)).data.ownerId != uid
+        && getAfter(roomPath(code)).data.memberCount == get(roomPath(code)).data.memberCount - 1;
+    }
+
+    match /studyRooms/{code}/messages/{id} {
+      allow read: if isMember(code);
+      allow create: if isOwner(request.resource.data.uid) && isMember(code)
+        && request.resource.data.keys().hasOnly(['uid','name','text','createdAt'])
+        && isText(request.resource.data.text, 1, 300)
+        && request.resource.data.name == get(memberPath(code, request.auth.uid)).data.displayName
+        && request.resource.data.createdAt == request.time
+        && get(roomPath(code)).data.status != 'ended';
+      allow update, delete: if false;
+    }
+
+    // قائمة «غرفي» الخاصة بالطالب
+    match /users/{uid}/myRooms/{code} {
+      allow read, delete: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['name','createdAt'])
+        && isText(request.resource.data.name, 1, 40)
+        && request.resource.data.createdAt == request.time
+        && existsAfter(memberPath(code, uid));
+      allow update: if false;
+    }
+
+    // ===== المرحلة 7: طلبات الصداقة والصداقات =====
+    function requestPath(from, to) { return /databases/$(database)/documents/friendRequests/$(from + '_' + to); }
+
+    match /friendRequests/{id} {
+      allow read: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      // المرسل فقط ينشئ الطلب، لشخص موجود، وليسا صديقين، ولا يوجد طلب معاكس
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['from','to','createdAt'])
+        && request.resource.data.keys().hasAll(['from','to','createdAt'])
+        && request.resource.data.from == request.auth.uid
+        && isText(request.resource.data.to, 1, 128)
+        && request.resource.data.to != request.auth.uid
+        && id == request.resource.data.from + '_' + request.resource.data.to
+        && request.resource.data.createdAt == request.time
+        && exists(/databases/$(database)/documents/profiles/$(request.resource.data.to))
+        && !exists(friendPath(request.auth.uid, request.resource.data.to))
+        && !exists(requestPath(request.resource.data.to, request.auth.uid));
+      allow update: if false;
+      // المرسل يلغي والمستلم يرفض أو يقبل (القبول يحذفه ضمن الدفعة)
+      allow delete: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+
+    match /friendships/{pair} {
+      allow read: if signedIn() && request.auth.uid in resource.data.users;
+      // لا تُنشأ الصداقة إلا بقبول طلب موجود موجّه إليك، ويُحذف الطلب في نفس الدفعة
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['users','createdAt'])
+        && request.resource.data.users is list && request.resource.data.users.size() == 2
+        && request.resource.data.users[0] != request.resource.data.users[1]
+        && request.auth.uid in request.resource.data.users
+        && pair == pairId(request.resource.data.users[0], request.resource.data.users[1])
+        && request.resource.data.createdAt == request.time
+        && exists(requestPath(
+            request.resource.data.users[0] == request.auth.uid ? request.resource.data.users[1] : request.resource.data.users[0],
+            request.auth.uid))
+        && !existsAfter(requestPath(
+            request.resource.data.users[0] == request.auth.uid ? request.resource.data.users[1] : request.resource.data.users[0],
+            request.auth.uid));
+      allow update: if false;
+      allow delete: if signedIn() && request.auth.uid in resource.data.users;
+    }
+
+    // ===== المرحلة 7: نقاط الأسبوع والشهر =====
+    // الفترة تُحسب بوقت السيرفر (UTC+2). الأسبوع يبدأ السبت (اليوم 2 منذ 1970).
+    function weekId() { return 'w' + string(math.floor((dayOf(request.time) - 2) / 7)); }
+    function monthId() {
+      let t = request.time + duration.time(2, 0, 0, 0);
+      return 'm' + string(t.year() * 100 + t.month());
+    }
+
+    // كل زيادة في النقاط مرتبطة بمكافأة جديدة تُنشأ في نفس الدفعة، وقيمتها محققة في قواعد المكافآت.
+    // نقرأ المكافأة مرة واحدة فقط لأن عدد القراءات في الدفعة محدود بـ 20.
+    function scoreOk(sid, d, basePoints, baseMissions) {
+      let rewardRef = userDoc(d.uid, 'rewards', d.lastReward);
+      let r = getAfter(rewardRef).data;
+      return d.keys().hasOnly(['uid','period','points','missions','lastReward','updatedAt'])
+        && d.keys().hasAll(['uid','period','points','missions','lastReward','updatedAt'])
+        && isOwner(d.uid)
+        && (d.period == weekId() || d.period == monthId())
+        && sid == d.period + '_' + d.uid
+        && d.updatedAt == request.time
+        && isText(d.lastReward, 1, 150)
+        && !exists(rewardRef)
+        && d.points == basePoints + r.amount
+        && d.missions == baseMissions + (r.type == 'mission' ? 1 : 0);
+    }
+
+    match /scores/{sid} {
+      // القراءة بالمعرف فقط (لا قائمة). المعرف يحوي الفترة والمستخدم.
+      allow get: if signedIn();
+      allow create: if scoreOk(sid, request.resource.data, 0, 0);
+      allow update: if scoreOk(sid, request.resource.data, resource.data.points, resource.data.missions)
+        && request.resource.data.uid == resource.data.uid && request.resource.data.period == resource.data.period;
+      allow delete: if false;
+    }
+
+    // ===== المرحلة 7: تحديات الأصدقاء =====
+    // الترتيب في التحدي هو نقاط الفترة المسجلة أعلاه، فلا مسار كتابة إضافي للغش.
+    match /challenges/{id} {
+      allow read: if signedIn() && request.auth.uid in resource.data.participants;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['title','creatorId','period','participants','members','createdAt'])
+        && request.resource.data.keys().hasAll(['title','creatorId','period','participants','members','createdAt'])
+        && request.resource.data.creatorId == request.auth.uid
+        && isText(request.resource.data.title, 2, 60)
+        && request.resource.data.period is string && request.resource.data.period.matches('^[wm][0-9]{3,6}$')
+        && request.resource.data.participants is list
+        && request.resource.data.participants.size() >= 2 && request.resource.data.participants.size() <= 8
+        && request.resource.data.participants[0] == request.auth.uid
+        && request.resource.data.members == [request.auth.uid]
+        && request.resource.data.createdAt == request.time;
+      allow update: if signedIn() && request.auth.uid in resource.data.participants
+        && request.resource.data.creatorId == resource.data.creatorId
+        && request.resource.data.title == resource.data.title
+        && request.resource.data.period == resource.data.period
+        && request.resource.data.createdAt == resource.data.createdAt
+        && (
+          // قبول الدعوة
+          (!(request.auth.uid in resource.data.members)
+            && request.resource.data.participants == resource.data.participants
+            && request.resource.data.members == resource.data.members.concat([request.auth.uid]))
+          // رفض أو انسحاب (المنشئ لا ينسحب بل يحذف التحدي)
+          || (resource.data.creatorId != request.auth.uid
+            && request.resource.data.participants == resource.data.participants.removeAll([request.auth.uid])
+            && request.resource.data.members == resource.data.members.removeAll([request.auth.uid]))
+        );
+      allow delete: if signedIn() && resource.data.creatorId == request.auth.uid;
     }
 
     // بيانات خاصة: صاحبها فقط
@@ -335,8 +561,8 @@ service cloud.firestore {
     // ملف عام (بدون بريد): يقرؤه المسجلون، ويعدله صاحبه فقط
     match /profiles/{uid} {
       allow get: if signedIn();
-      // البحث عن الطلاب سيُفتح في مرحلة الأصدقاء
-      allow list: if false;
+      // بحث الأصدقاء بالاسم: لا يُسمح بقائمة بدون حد، ولا بأكثر من 20 نتيجة
+      allow list: if signedIn() && request.query.limit <= 20;
       allow create: if isOwner(uid)
         && validProfile(request.resource.data)
         && request.resource.data.createdAt == request.time;

@@ -1,5 +1,7 @@
 import { getFirebase } from "../firebase/init.js";
 import { ZERO_SUMMARY, PRICES, applyReward, rewardId } from "../utils/xp-logic.js";
+import { weekId, monthId, scoreId, nearBoundary } from "../utils/social-logic.js";
+import { serverNow } from "./study.service.js";
 
 const fail = (code) => Object.assign(new Error(code), { code });
 
@@ -37,17 +39,30 @@ export async function watchProgress(uid, onChange, onError) {
   return () => stops.forEach((stop) => stop());
 }
 
-/** معاملة واحدة تنشئ المكافأة وتحدث الرصيد معاً. المعرف الثابت يمنع التكرار. */
+/**
+ * معاملة واحدة: المكافأة + الرصيد + نقاط الأسبوع ونقاط الشهر. المعرف الثابت يمنع التكرار.
+ * نقاط الفترة = مجموع قيم المكافآت (مهام + دقائق مذاكرة + استمرار + هدف يومي)، فلا تعتمد على ساعات المؤقت وحدها.
+ */
 export async function claimReward(uid, action, goalMinutes) {
   const { db, fs, summary, reward } = await context(uid);
   const id = rewardId(action);
+  const now = serverNow();
+  // قرب بداية أسبوع أو شهر: القواعد تحسب الفترة بوقت السيرفر، فننتظر ثواني بدل المخاطرة بالرفض
+  if (nearBoundary(now)) throw Object.assign(new Error("boundary"), { code: "unavailable" });
+  const periods = [weekId(now), monthId(now)];
+  const score = (period) => fs.doc(db, "scores", scoreId(period, uid));
   return fs.runTransaction(db, async (tx) => {
     const current = (await tx.get(summary)).data();
     if ((await tx.get(reward(id))).exists()) return null;
+    const previous = await Promise.all(periods.map(async (p) => { const s = await tx.get(score(p)); return s.exists() ? s.data() : { points: 0, missions: 0 }; }));
     const result = applyReward(current, action, goalMinutes);
     if (!result) return null;
     tx.set(reward(id), { type: action.type, sourceId: action.sourceId, amount: result.amount, createdAt: fs.serverTimestamp() });
     tx.update(summary, { ...result.change, updatedAt: fs.serverTimestamp() });
+    periods.forEach((period, i) => tx.set(score(period), {
+      uid, period, points: previous[i].points + result.amount, missions: previous[i].missions + (action.type === "mission" ? 1 : 0),
+      lastReward: id, updatedAt: fs.serverTimestamp(),
+    }));
     return { amount: result.amount, before: current.xp, after: result.change.xp };
   });
 }

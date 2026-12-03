@@ -3,11 +3,7 @@ import { pageHead } from "../ui/components.js";
 import { icon } from "../ui/icons.js";
 
 /** صفحات المراحل القادمة: وصف صريح بدون أزرار أو بيانات وهمية */
-export const PAGES = {
-  "/rooms": ["غرف المذاكرة", "rooms", 6, ["إنشاء غرفة والانضمام بكود", "مؤقت مشترك", "رسائل وملخص إنجاز"]],
-  "/friends": ["الأصدقاء", "friends", 7, ["البحث وطلبات الصداقة", "زيارة المكتبات", "تحديات مذاكرة"]],
-  "/leaderboard": ["المتصدرون", "trophy", 7, ["ترتيب أسبوعي وشهري", "يحسب المهام المكتملة مع ساعات المذاكرة"]],
-};
+export const PAGES = {};
 
 export function placeholderPage({ path }) {
   const [title, name, phase, items] = PAGES[path];

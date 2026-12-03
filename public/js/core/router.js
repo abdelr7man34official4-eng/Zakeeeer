@@ -5,7 +5,7 @@ export function currentParam(name) {
   return new URLSearchParams(location.hash.split("?")[1] || "").get(name);
 }
 export function navigate(path) {
-  if (currentPath() === path) window.dispatchEvent(new HashChangeEvent("hashchange"));
+  if (location.hash.replace(/^#/, "") === path) window.dispatchEvent(new HashChangeEvent("hashchange"));
   else location.hash = path;
 }
 /** يقرر أين يذهب الزائر حسب حالة الدخول (دالة نقية قابلة للاختبار) */

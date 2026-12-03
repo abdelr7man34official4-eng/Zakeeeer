@@ -12,6 +12,7 @@ import { resetStudyData } from "./core/study-data.js";
 import { resetSessionData } from "./core/session-data.js";
 import { startRewards, stopRewards } from "./core/progress-data.js";
 import { startLibrary, stopLibrary } from "./core/library-data.js";
+import { resetSocialData } from "./core/friends-data.js";
 
 const root = document.getElementById("app");
 
@@ -54,6 +55,7 @@ async function startAuth() {
       if (!user) {
         stopRewards();
         stopLibrary();
+        resetSocialData();
         resetStudyData();
         resetSessionData();
         setState({ status: "guest", user: null, profile: null, settings: null, error: null });

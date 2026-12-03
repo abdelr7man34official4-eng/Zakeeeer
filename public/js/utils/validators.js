@@ -9,5 +9,7 @@ export const validators = {
   title: (v) => (v.trim().length < 1 || v.trim().length > 100 ? "اكتب اسم المحاضرة (حتى 100 حرف)." : ""),
   subjectName: (v) => (v.trim().length < 1 || v.trim().length > 40 ? "اكتب اسم المادة (حتى 40 حرفاً)." : ""),
   intRange: (min, max) => (v) => (/^\d+$/.test(String(v).trim()) && Number(v) >= min && Number(v) <= max ? "" : `اكتب رقماً صحيحاً من ${min} إلى ${max}.`),
+  roomName: (v) => (v.trim().length < 2 || v.trim().length > 40 ? "اسم الغرفة من 2 إلى 40 حرفاً." : ""),
+  challengeTitle: (v) => (v.trim().length < 2 || v.trim().length > 60 ? "اسم التحدي من 2 إلى 60 حرفاً." : ""),
   goal: (v) => (Number.isInteger(Number(v)) && v >= 15 && v <= 720 ? "" : "اختر رقماً صحيحاً من 15 إلى 720 دقيقة."),
 };

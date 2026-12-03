@@ -7,8 +7,8 @@
 .footer { padding-block: 2rem; color: var(--muted); }
 .auth-wrap { width: min(460px, 100% - 2rem); margin: 0 auto 3rem; }
 .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: .3rem; background: var(--bg-2); padding: .3rem; border-radius: 999px; margin-bottom: 1.3rem; }
-.tabs a { text-align: center; padding: .45rem; border-radius: 999px; text-decoration: none; color: var(--muted); font-weight: 600; }
-.tabs a[aria-current="page"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+.tabs a, .tabs button { font: inherit; border: 0; background: none; cursor: pointer; text-align: center; padding: .45rem; border-radius: 999px; text-decoration: none; color: var(--muted); font-weight: 600; }
+.tabs a[aria-current="page"], .tabs button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
 .stat strong { display: block; font-family: var(--font-display); font-size: 2rem; }
 .stack { display: grid; gap: 1.1rem; }
 .split { display: grid; gap: 1.1rem; grid-template-columns: 1.4fr 1fr; align-items: start; }
@@ -83,3 +83,43 @@ progress { width: 100%; height: 12px; accent-color: var(--sage); margin-bottom: 
 details summary { cursor: pointer; color: var(--primary); }
 table { width: 100%; border-collapse: collapse; margin-top: .5rem; }
 th, td { text-align: start; padding: .35rem; border-bottom: 1px solid var(--line); font-weight: 400; }
+
+/* غرف المذاكرة */
+.room-head { display: flex; flex-wrap: wrap; gap: .7rem; align-items: center; margin-bottom: 1.1rem; }
+.room-head h1 { margin: 0; overflow-wrap: anywhere; }
+.code-chip { display: inline-flex; gap: .6rem; align-items: center; padding: .2rem .4rem .2rem 1rem; border: 1px dashed var(--line); border-radius: 999px; direction: ltr; font-family: monospace; letter-spacing: .12em; }
+.room-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 1.1rem; align-items: start; }
+.member { display: flex; align-items: center; gap: .7rem; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.member > div { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.member .badge { margin-inline-start: .4rem; }
+.chat-list { max-height: 340px; min-height: 120px; overflow-y: auto; display: grid; gap: .5rem; align-content: start; margin-bottom: .7rem; }
+.msg { background: var(--bg-2); border-radius: var(--radius-sm); padding: .45rem .8rem; max-width: 92%; overflow-wrap: anywhere; }
+.msg.mine { background: var(--sage-soft); justify-self: end; }
+.msg p { margin: 0; white-space: pre-wrap; }
+.chat-form { display: flex; gap: .5rem; }
+.chat-form input { flex: 1; min-width: 0; min-height: 46px; padding: .5rem .9rem; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+@media (max-width: 860px) { .room-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* الأصدقاء والترتيب والتحديات */
+.people { margin: .6rem 0 0; }
+.person { align-items: center; }
+.person-info { display: grid; min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.person-actions { margin: 0; }
+.people li .avatar { flex: none; }
+.people li { flex-wrap: nowrap; }
+@media (max-width: 520px) { .people li { flex-wrap: wrap; } .person-actions { width: 100%; } }
+.toolbar .tabs { margin: 0; min-width: 240px; }
+.section-head { display: flex; justify-content: space-between; align-items: center; gap: .8rem; flex-wrap: wrap; margin: 1.6rem 0 .8rem; }
+.section-head h2 { margin: 0; }
+.rank-list { list-style: none; padding: 0; margin: .4rem 0; display: grid; gap: .45rem; }
+.rank-row { display: flex; align-items: center; gap: .7rem; padding: .55rem .8rem; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
+.rank-row.me { background: var(--sage-soft); }
+.rank-row .avatar { flex: none; }
+.rank-no { min-width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: 50%; background: var(--bg-2); font-weight: 700; flex: none; }
+.rank-row[data-rank="1"] .rank-no { background: #e6b566; color: #1f3046; }
+.rank-row[data-rank="2"] .rank-no { background: #c9d1d9; color: #1f3046; }
+.rank-row[data-rank="3"] .rank-no { background: #d9a77b; color: #1f3046; }
+.rank-score { display: grid; text-align: end; flex: none; }
+.challenge-head { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
+.challenge-head h3 { margin: 0; overflow-wrap: anywhere; }
+.winner { font-weight: 700; }

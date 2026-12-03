@@ -13,3 +13,8 @@ export function h(tag, props = {}, ...children) {
   if ((tag === "select" || tag === "progress") && props?.value != null) el.value = props.value;
   return el;
 }
+
+/** يستبدل محتوى عنصر. replaceChildren الأصلية تحول null وfalse إلى نص، لذلك نصفيها هنا. */
+export function fill(el, ...children) {
+  el.replaceChildren(...children.flat().filter((c) => c != null && c !== false));
+}
