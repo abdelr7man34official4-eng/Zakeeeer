@@ -1,4 +1,5 @@
 import { h } from "../ui/dom.js";
+import { loadingBox } from "../ui/skeleton.js";
 import { pageHead, stat } from "../ui/components.js";
 import { barChart } from "../ui/chart.js";
 import { watchStudy, retryStudy } from "../core/study-data.js";
@@ -32,7 +33,7 @@ export function statsPage({ state, onCleanup }) {
     }
     if (study.status === "loading" || log.status === "loading") {
       signature = "";
-      view.replaceChildren(h("div", { class: "loader", role: "status" }, h("span", { class: "spinner" }), "جارٍ حساب إحصائياتك…"));
+      view.replaceChildren(loadingBox("جارٍ حساب إحصائياتك…"));
       return;
     }
     const summary = progress?.summary;

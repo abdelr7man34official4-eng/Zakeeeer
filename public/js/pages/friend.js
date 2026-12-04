@@ -1,4 +1,5 @@
 import { h, fill } from "../ui/dom.js";
+import { loadingBox } from "../ui/skeleton.js";
 import { pageHead, avatar, stat } from "../ui/components.js";
 import { confirmDialog } from "../ui/dialog.js";
 import { runWrite } from "../ui/write.js";
@@ -18,7 +19,7 @@ export function friendPage({ state, onCleanup, friendUid }) {
   let alive = true;
   let loaded = false;
   onCleanup(() => { alive = false; });
-  const body = h("div", {}, h("div", { class: "loader", role: "status" }, h("span", { class: "spinner" }), "جارٍ فتح المكتبة…"));
+  const body = h("div", {}, loadingBox("جارٍ فتح المكتبة…"));
   const back = h("a", { class: "btn btn-ghost", href: "#/friends" }, "العودة إلى الأصدقاء");
   const failView = (title, text) => fill(body, h("section", { class: "card soon" }, h("h2", {}, title), h("p", {}, text), h("p", {}, back)));
 

@@ -1,4 +1,5 @@
 import { h } from "../ui/dom.js";
+import { loadingBox } from "../ui/skeleton.js";
 import { icon } from "../ui/icons.js";
 import { avatar, stat } from "../ui/components.js";
 import { confirmDialog } from "../ui/dialog.js";
@@ -23,9 +24,9 @@ export function roomPage({ state, onCleanup, code }) {
   let tickId;
   onCleanup(() => { alive = false; stopLive(); clearInterval(tickId); });
 
-  const body = h("div", { class: "stack" }, h("div", { class: "loader", role: "status" }, h("span", { class: "spinner" }), "جارٍ فتح الغرفة…"));
+  const body = h("div", { class: "stack" }, loadingBox("جارٍ فتح الغرفة…"));
   const back = h("a", { class: "btn btn-ghost", href: "#/rooms" }, "كل الغرف");
-  const failView = (title, text) => body.replaceChildren(h("section", { class: "card soon" }, h("h2", {}, title), h("p", { class: "muted" }, text), back));
+  const failView = (title, text) => body.replaceChildren(h("section", { class: "card soon" }, h("h1", {}, title), h("p", { class: "muted" }, text), back));
 
   function joinPrompt(room) {
     const full = room.memberCount >= room.maxMembers;
@@ -38,7 +39,7 @@ export function roomPage({ state, onCleanup, code }) {
         catch (error) { console.error(error); toast(errorMessage(error), "error"); join.disabled = false; }
       },
     }, "انضم إلى الغرفة");
-    body.replaceChildren(h("section", { class: "card soon" }, h("h2", {}, room.name),
+    body.replaceChildren(h("section", { class: "card soon" }, h("h1", {}, room.name),
       h("p", {}, `المضيف: ${room.ownerName}`),
       h("p", { class: "muted" }, `${room.memberCount} من ${room.maxMembers} مشاركين · مدة الجلسة ${formatDuration(room.durationMinutes * 60)}`),
       ended && h("p", { class: "notice" }, "انتهت جلسة هذه الغرفة."), full && !ended && h("p", { class: "notice" }, "الغرفة ممتلئة."),

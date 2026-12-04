@@ -1,4 +1,5 @@
 import { h, fill } from "../ui/dom.js";
+import { loadingBox } from "../ui/skeleton.js";
 import { pageHead, field, bindForm } from "../ui/components.js";
 import { personRow } from "../ui/people.js";
 import { confirmDialog } from "../ui/dialog.js";
@@ -104,7 +105,7 @@ export function friendsPage({ state, onCleanup }) {
     draw();
   }, fail);
 
-  const status = h("div", { class: "loader", role: "status" }, h("span", { class: "spinner" }), "جارٍ تحميل أصدقائك…");
+  const status = loadingBox("جارٍ تحميل أصدقائك…");
   const content = h("div", { class: "split" },
     h("div", { class: "stack" }, h("section", { class: "card" }, h("h2", {}, "إضافة صديق"), form, resultsBox), requestsBox),
     friendsBox);

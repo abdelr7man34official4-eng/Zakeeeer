@@ -1,4 +1,5 @@
 import { getFirebase } from "../firebase/init.js";
+import { isValidPhoto } from "../utils/photo-logic.js";
 import { generateCode } from "../utils/room-logic.js";
 
 const fail = (code) => Object.assign(new Error(code), { code });
@@ -15,6 +16,12 @@ async function paths(code, uid) {
 }
 
 /** معاملة واحدة: الغرفة والمضيف وقائمة غرفي معاً. الكود هو معرف المستند فلا يتكرر. */
+/** بيانات العضو في الغرفة. الصورة تُنسخ من الملف إن وُجدت وصحّت */
+const memberData = (profile, now) => ({
+  displayName: profile.displayName, avatar: profile.avatar, status: "studying", joinedAt: now,
+  ...(isValidPhoto(profile.photo) ? { photo: profile.photo } : {}),
+});
+
 export async function createRoom(uid, profile, { name, durationMinutes, maxMembers }) {
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = generateCode();
@@ -24,7 +31,7 @@ export async function createRoom(uid, profile, { name, durationMinutes, maxMembe
         if ((await tx.get(room)).exists()) throw fail("room/code-taken");
         const now = fs.serverTimestamp();
         tx.set(room, { name, ownerId: uid, ownerName: profile.displayName, durationMinutes, maxMembers, memberCount: 1, status: "waiting", startedAt: null, endedAt: null, createdAt: now });
-        tx.set(member(), { displayName: profile.displayName, avatar: profile.avatar, status: "studying", joinedAt: now });
+        tx.set(member(), memberData(profile, now));
         tx.set(mine, { name, createdAt: now });
       });
       return code;
@@ -53,7 +60,7 @@ export async function joinRoom(uid, profile, code) {
     if (!m.exists()) {
       if (data.status === "ended") throw fail("room/ended");
       if (data.memberCount >= data.maxMembers) throw fail("room/full");
-      tx.set(member(), { displayName: profile.displayName, avatar: profile.avatar, status: "studying", joinedAt: now });
+      tx.set(member(), memberData(profile, now));
       tx.update(room, { memberCount: data.memberCount + 1 });
     }
     if (!listed.exists()) tx.set(mine, { name: data.name, createdAt: now });

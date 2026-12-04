@@ -1,4 +1,5 @@
 import { h } from "../ui/dom.js";
+import { loadingBox } from "../ui/skeleton.js";
 import { icon } from "../ui/icons.js";
 import { pageHead, stat } from "../ui/components.js";
 import { confirmDialog } from "../ui/dialog.js";
@@ -81,7 +82,7 @@ export function missionsPage({ state, onCleanup }) {
     addButton.disabled = subjectsButton.disabled = !ready;
     sync.hidden = !data.syncing;
     if (data.status === "loading") {
-      list.replaceChildren(h("div", { class: "loader", role: "status" }, h("span", { class: "spinner" }), navigator.onLine ? "جارٍ تحميل مهامك…" : "لا يوجد اتصال. ستظهر مهامك عند عودة الإنترنت."));
+      list.replaceChildren(loadingBox(navigator.onLine ? "جارٍ تحميل مهامك…" : "لا يوجد اتصال. ستظهر مهامك عند عودة الإنترنت.", !navigator.onLine));
       return;
     }
     if (data.status === "error") {

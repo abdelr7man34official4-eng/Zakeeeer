@@ -1,0 +1,26 @@
+/* نسخة الهاتف: مقاسات ثابتة لا تتغير بالتكبير، وشريط سفلي عائم */
+:root[data-device="mobile"] { font-size: 16px; touch-action: manipulation; overscroll-behavior-x: none; }
+:root[data-device="mobile"] body { overscroll-behavior-x: none; }
+:root[data-device="mobile"] h1 { font-size: 1.65rem; }
+:root[data-device="mobile"] h2 { font-size: 1.2rem; }
+:root[data-device="mobile"] .card { padding: 1.1rem; border-radius: 24px; }
+:root[data-device="mobile"] .btn { min-height: 48px; }
+:root[data-device="mobile"] .btn-small { min-height: 42px; }
+:root[data-device="mobile"] .field input, :root[data-device="mobile"] .field select, :root[data-device="mobile"] .field textarea, :root[data-device="mobile"] input, :root[data-device="mobile"] select, :root[data-device="mobile"] textarea { font-size: 16px; }
+:root[data-device="mobile"] .toasts { bottom: calc(6.4rem + env(safe-area-inset-bottom)); }
+
+.shell.mobile { display: block; padding: .8rem max(1rem, env(safe-area-inset-right)) calc(7rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
+.mobile-head { display: flex; justify-content: space-between; align-items: center; gap: .8rem; margin-bottom: .6rem; padding-top: env(safe-area-inset-top); }
+.tabbar {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .15rem; position: fixed; z-index: 30;
+  inset-inline: max(.75rem, env(safe-area-inset-left)); bottom: calc(.75rem + env(safe-area-inset-bottom)); padding: .35rem;
+  border-radius: 30px; background: var(--glass-sheen), var(--glass-strong); backdrop-filter: blur(30px) saturate(190%); -webkit-backdrop-filter: blur(30px) saturate(190%);
+}
+.tabbar .nav-link { flex-direction: column; gap: .05rem; font-size: .72rem; padding: .4rem .1rem; text-align: center; justify-content: center; min-height: 54px; border-radius: 24px; font-family: inherit; cursor: pointer; }
+.tabbar .nav-link span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tabbar button.nav-link { background: none; }
+.more-sheet:not([hidden]) {
+  display: grid !important; grid-template-columns: 1fr 1fr; gap: .3rem; position: fixed; z-index: 31;
+  inset-inline: max(.75rem, env(safe-area-inset-left)); bottom: calc(6.2rem + env(safe-area-inset-bottom));
+  background: var(--glass-sheen), var(--glass-strong); animation: rise .4s var(--ease);
+}

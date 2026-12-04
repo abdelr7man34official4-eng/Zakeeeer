@@ -16,5 +16,6 @@ export function applyPrefs({ theme, reduceMotion } = current) {
   try { localStorage.setItem(KEY, JSON.stringify(current)); } catch { /* التخزين غير متاح */ }
   paint();
 }
+export function getPrefs() { return { ...current }; }
 media.addEventListener("change", paint);
 paint();

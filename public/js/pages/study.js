@@ -1,4 +1,5 @@
 import { h } from "../ui/dom.js";
+import { loadingBox } from "../ui/skeleton.js";
 import { icon } from "../ui/icons.js";
 import { pageHead, stat } from "../ui/components.js";
 import { confirmDialog } from "../ui/dialog.js";
@@ -143,7 +144,7 @@ export function studyPage({ state, onCleanup }) {
     }
     if (study.status === "loading" || log.status === "loading") {
       signature = ""; clock = null;
-      stage.replaceChildren(h("div", { class: "loader", role: "status" }, h("span", { class: "spinner" }), navigator.onLine ? "جارٍ التحميل…" : "في انتظار الاتصال بالإنترنت…"));
+      stage.replaceChildren(loadingBox(navigator.onLine ? "جارٍ التحميل…" : "في انتظار الاتصال بالإنترنت…", !navigator.onLine));
       return;
     }
     // نعيد بناء الأزرار فقط عند تغير الحالة حتى لا يضيع التركيز

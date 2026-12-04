@@ -1,25 +1,37 @@
+/* مشترك بين الهاتف والكمبيوتر. تخطيط كل جهاز في desktop.css و mobile.css */
 .container { width: min(1120px, 100% - 2rem); margin-inline: auto; }
 .brand { display: inline-flex; align-items: center; gap: .6rem; font-family: var(--font-display); font-size: 1.4rem; font-weight: 700; color: var(--text); text-decoration: none; }
 .brand img { width: 38px; height: 38px; }
 .topbar { display: flex; align-items: center; justify-content: space-between; padding-block: 1.1rem; gap: .8rem; flex-wrap: wrap; }
 
-.shell { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 1.5rem; padding: 1rem; max-width: 1360px; margin-inline: auto; }
-.sidebar { position: sticky; top: 1rem; height: calc(100vh - 2rem); display: flex; flex-direction: column; gap: .3rem; overflow-y: auto; padding: 1.1rem; }
-.sidebar .brand { margin-bottom: 1rem; }
-.nav-link { display: flex; align-items: center; gap: .75rem; padding: .55rem .85rem; border-radius: var(--radius-sm); color: var(--muted); text-decoration: none; font-weight: 500; transition: background .15s, color .15s; }
-.nav-link:hover { background: var(--sage-soft); color: var(--text); }
-.nav-link[aria-current="page"] { background: var(--primary); color: var(--on-primary); }
-.sidebar .logout { margin-top: auto; }
-.main { padding-block: .8rem 2rem; min-width: 0; animation: rise .28s ease-out; }
-.page-head { margin-bottom: 1.4rem; }
-.mobile-head, .tabbar, .more-sheet { display: none; }
-
-@media (max-width: 860px) {
-  .shell { display: block; padding: .8rem .9rem calc(6.5rem + env(safe-area-inset-bottom)); }
-  .sidebar { display: none; }
-  .mobile-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: .6rem; }
-  .tabbar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; inset-inline: .6rem; bottom: calc(.6rem + env(safe-area-inset-bottom)); padding: .4rem; z-index: 30; }
-  .tabbar .nav-link { flex-direction: column; gap: 0; font-size: .74rem; padding: .35rem .1rem; text-align: center; background-clip: padding-box; border: 0; font-family: inherit; cursor: pointer; }
-  .tabbar button.nav-link { background: none; }
-  .more-sheet:not([hidden]) { display: grid !important; grid-template-columns: 1fr 1fr; gap: .3rem; position: fixed; inset-inline: .6rem; bottom: calc(6rem + env(safe-area-inset-bottom)); z-index: 31; background: var(--surface); }
+.nav-link {
+  display: flex; align-items: center; gap: .75rem; padding: .6rem .95rem; border-radius: 18px; border: 1px solid transparent;
+  color: var(--muted); text-decoration: none; font-weight: 500; transition: background .3s var(--ease), color .2s, transform .3s var(--ease), box-shadow .3s;
 }
+.nav-link:hover { background: color-mix(in srgb, var(--surface) 55%, transparent); color: var(--text); }
+.nav-link:active { transform: scale(.97); }
+.nav-link[aria-current="page"] {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 84%, #fff), var(--primary)); color: var(--on-primary);
+  border-color: color-mix(in srgb, var(--primary) 55%, #fff); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .38), 0 10px 20px -10px color-mix(in srgb, var(--primary) 80%, transparent);
+}
+.main { padding-block: .8rem 2rem; min-width: 0; animation: rise .5s var(--ease); }
+.page-head { margin-bottom: 1.4rem; }
+
+/* هيكل التحميل الأول (يظهر قبل تشغيل JavaScript) */
+.boot { min-height: 100svh; }
+.boot .sk-shell { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 1.5rem; padding: 1rem; max-width: 1360px; margin-inline: auto; }
+.boot .sk-side { height: calc(100svh - 2rem); padding: 1.1rem; display: grid; align-content: start; gap: .8rem; }
+.boot .sk-side .sk { height: 38px; border-radius: 18px; }
+.boot .sk-side .sk:first-child { height: 40px; width: 60%; margin-bottom: .8rem; }
+.boot .sk-main { padding-top: .8rem; min-width: 0; }
+.boot .sk-grid { display: grid; gap: 1.1rem; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 1.1rem; }
+.boot .sk-mobile, .boot .sk-top { display: none; }
+:root[data-device="mobile"] .boot .sk-shell { display: block; padding: .8rem 1rem 7rem; }
+:root[data-device="mobile"] .boot .sk-side { display: none; }
+:root[data-device="mobile"] .boot .sk-mobile { display: flex; }
+:root[data-device="mobile"] .boot .sk-grid { grid-template-columns: minmax(0, 1fr); }
+:root[data-boot="public"] .boot .sk-shell { display: block; max-width: 1120px; padding: 1rem; }
+:root[data-boot="public"] .boot .sk-side, :root[data-boot="public"] .boot .sk-mobile, :root[data-boot="public"] .boot .sk-tabbar { display: none; }
+:root[data-boot="public"] .boot .sk-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+.boot .sk-mhead { justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+.boot .sk-tabbar { position: fixed; inset-inline: .75rem; bottom: .75rem; height: 66px; border-radius: 30px; justify-content: space-around; align-items: center; padding: .4rem; }

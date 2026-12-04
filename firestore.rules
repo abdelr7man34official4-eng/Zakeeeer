@@ -22,8 +22,12 @@ service cloud.firestore {
         && s.dailyGoalMinutes >= 15 && s.dailyGoalMinutes <= 720;
     }
 
+    // صورة الشخصية: JPEG مضغوط بصيغة data URL، حتى 16000 حرف (حوالي 12 كيلوبايت). لا تخزين سحابي لأنه يحتاج خطة مدفوعة.
+    function validPhoto(p) {
+      return p is string && p.size() <= 16000 && p.matches('^data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}$');
+    }
     function validProfile(d) {
-      return d.keys().hasOnly(['displayName','nameLower','university','major','bio','avatar','createdAt','updatedAt'])
+      return d.keys().hasOnly(['displayName','nameLower','university','major','bio','avatar','photo','createdAt','updatedAt'])
         && d.keys().hasAll(['displayName','nameLower','university','major','bio','avatar','createdAt','updatedAt'])
         && isText(d.displayName, 2, 40)
         && d.nameLower == d.displayName.lower()
@@ -31,6 +35,7 @@ service cloud.firestore {
         && isText(d.major, 0, 60)
         && isText(d.bio, 0, 160)
         && d.avatar in ['sage','ocean','sand','rose','plum','ink']
+        && (!d.keys().hasAny(['photo']) || validPhoto(d.photo))
         && d.updatedAt == request.time;
     }
 
@@ -386,8 +391,9 @@ service cloud.firestore {
     }
 
     function validMember(d) {
-      return d.keys().hasOnly(['displayName','avatar','status','joinedAt'])
+      return d.keys().hasOnly(['displayName','avatar','status','joinedAt','photo'])
         && d.keys().hasAll(['displayName','avatar','status','joinedAt'])
+        && (!d.keys().hasAny(['photo']) || validPhoto(d.photo))
         && isText(d.displayName, 1, 40)
         && d.avatar in ['sage','ocean','sand','rose','plum','ink']
         && d.status == 'studying' && d.joinedAt == request.time;

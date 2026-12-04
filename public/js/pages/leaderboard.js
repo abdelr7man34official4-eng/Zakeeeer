@@ -1,4 +1,5 @@
 import { h, fill } from "../ui/dom.js";
+import { loadingBox } from "../ui/skeleton.js";
 import { pageHead, field, bindForm, avatar } from "../ui/components.js";
 import { openDialog, confirmDialog } from "../ui/dialog.js";
 import { runWrite } from "../ui/write.js";
@@ -50,7 +51,7 @@ export function leaderboardPage({ state, onCleanup }) {
     const mine = ++rankToken;
     const period = periodId(view.kind, serverNow());
     const ids = [uid, ...friends.friends.map((f) => f.uid)];
-    if (!rankBox.querySelector(".rank-list")) fill(rankBox, h("div", { class: "loader", role: "status" }, h("span", { class: "spinner" }), "جارٍ حساب الترتيب…"));
+    if (!rankBox.querySelector(".rank-list")) fill(rankBox, loadingBox("جارٍ حساب الترتيب…"));
     try {
       const [scores] = await Promise.all([loadScores(ids, period), remember(ids)]);
       if (!alive || mine !== rankToken) return;

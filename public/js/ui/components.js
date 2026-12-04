@@ -1,5 +1,6 @@
 import { h } from "./dom.js";
 import { icon } from "./icons.js";
+import { isValidPhoto } from "../utils/photo-logic.js";
 
 export const brand = (href = "#/") =>
   h("a", { class: "brand", href }, h("img", { src: "assets/favicon.svg", alt: "" }), "ذاكر");
@@ -7,8 +8,12 @@ export const brand = (href = "#/") =>
 export const pageHead = (title, subtitle) =>
   h("header", { class: "page-head" }, h("h1", {}, title), h("p", { class: "muted" }, subtitle));
 
-export const avatar = (profile, extra = "", props = {}) =>
-  h(props.href ? "a" : "span", { class: `avatar ${extra}`, "data-color": profile.avatar, ...props }, Array.from(profile.displayName)[0]);
+/** صورة رمزية: صورة الطالب إن وُجدت وصحّت، وإلا أول حرف من اسمه بلون مختار */
+export const avatar = (profile, extra = "", props = {}) => {
+  const photo = isValidPhoto(profile.photo) ? profile.photo : null;
+  return h(props.href ? "a" : "span", { class: `avatar ${extra}${photo ? " has-photo" : ""}`, "data-color": profile.avatar, ...props },
+    photo ? h("img", { src: photo, alt: "", decoding: "async" }) : Array.from(profile.displayName)[0]);
+};
 
 export const stat = (label, value) =>
   h("div", { class: "card stat" }, h("span", { class: "muted" }, label), h("strong", {}, String(value)));

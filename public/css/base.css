@@ -1,22 +1,30 @@
 *, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 body {
-  margin: 0; min-height: 100vh; font-family: var(--font); line-height: 1.75; color: var(--text);
-  background:
-    radial-gradient(60rem 40rem at 100% 0%, var(--bg-2), transparent 70%),
-    radial-gradient(45rem 35rem at 0% 100%, var(--sage-soft), transparent 70%),
-    var(--bg);
-  background-attachment: fixed;
+  margin: 0; min-height: 100vh; min-height: 100svh; font-family: var(--font); line-height: 1.75; color: var(--text);
+  background: var(--bg); position: relative; overflow-x: clip;
 }
-h1, h2, h3 { font-family: var(--font-display); line-height: 1.35; margin: 0 0 .5rem; }
+/* خلفية الزجاج السائل: كرات لونية ناعمة ثابتة خلف كل شيء */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(46rem 38rem at 92% -6%, var(--orb-1), transparent 70%),
+    radial-gradient(40rem 34rem at -6% 36%, var(--orb-2), transparent 70%),
+    radial-gradient(36rem 30rem at 70% 108%, var(--orb-3), transparent 70%),
+    linear-gradient(180deg, var(--bg), var(--bg-2));
+}
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.35; margin: 0 0 .5rem; letter-spacing: -.01em; }
 h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); }
 h2 { font-size: 1.3rem; }
 h3 { font-size: 1.08rem; }
 p { margin: 0 0 .8rem; }
 a { color: var(--primary); }
 svg { flex: none; }
+img { max-width: 100%; }
 :focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
 [hidden] { display: none !important; }
 .muted { color: var(--muted); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip-link { position: absolute; inset-inline-start: 1rem; top: -4rem; background: var(--surface); padding: .5rem 1rem; border-radius: var(--radius-sm); z-index: 50; }
 .skip-link:focus { top: 1rem; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

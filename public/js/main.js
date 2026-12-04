@@ -1,8 +1,11 @@
 import { h } from "./ui/dom.js";
 import { appShell } from "./ui/shell.js";
+import { pageSkeleton } from "./ui/skeleton.js";
+import { mobileQuery } from "./ui/device.js";
 import { state, setState, subscribe } from "./core/store.js";
 import { currentPath, navigate, resolveRoute } from "./core/router.js";
 import { applyPrefs } from "./core/theme.js";
+import { mountPullCord } from "./ui/pull-cord.js";
 import { watchAuth, takePendingName } from "./services/auth.service.js";
 import { ensureUserDocs, loadUserData } from "./services/user.service.js";
 import { isConfigured } from "./config/firebase-config.js";
@@ -21,9 +24,14 @@ const message = (title, text, ...actions) =>
     h("div", { class: "card soon" }, h("h1", {}, title), h("p", {}, text), h("div", { class: "actions", style: "justify-content:center" }, actions)));
 
 let cleanups = [];
+let renderToken = 0;
+const loaded = new Map(); // مسار الصفحة -> دالة الرسم بعد تحميل الكود
 
-function render() {
+const framed = (route, content) => (route.access === "private" ? appShell(content, currentPath(), state.profile) : h("div", { class: "container" }, content));
+
+async function render() {
   cleanups.splice(0).forEach((fn) => fn());
+  const token = ++renderToken;
   const path = currentPath();
   const { redirect, route } = resolveRoute(routes, path, state.status);
   if (!route) {
@@ -31,7 +39,7 @@ function render() {
     return;
   }
   if (route.access !== "public" && state.status === "loading") {
-    root.replaceChildren(h("div", { class: "loader", role: "status" }, h("span", { class: "spinner" }), "جارٍ التحميل…"));
+    root.replaceChildren(framed(route, pageSkeleton(route.skeleton)));
     return;
   }
   if (state.status === "error" && route.access !== "public") {
@@ -41,7 +49,20 @@ function render() {
     return;
   }
   if (redirect) { navigate(redirect); return; }
-  const view = route.page({ state, path, onCleanup: (fn) => cleanups.push(fn) });
+  if (!loaded.has(path)) {
+    // نعرض تخطيط الصفحة فوراً حتى يصل كودها
+    root.replaceChildren(framed(route, pageSkeleton(route.skeleton)));
+    try { loaded.set(path, await route.load()); }
+    catch (error) {
+      console.error(error);
+      if (token !== renderToken) return;
+      root.replaceChildren(message("تعذر تحميل الصفحة", "تأكد من اتصالك بالإنترنت ثم أعد المحاولة.",
+        h("button", { class: "btn btn-primary", type: "button", onClick: () => render() }, "إعادة المحاولة")));
+      return;
+    }
+    if (token !== renderToken) return; // تغيرت الصفحة أثناء التحميل
+  }
+  const view = loaded.get(path)({ state, path, onCleanup: (fn) => cleanups.push(fn) });
   root.replaceChildren(route.access === "private" ? appShell(view, path, state.profile) : view);
   document.title = `${route.title} | ذاكر`;
 }
@@ -82,6 +103,7 @@ async function startAuth() {
 }
 
 subscribe(render);
+mobileQuery.addEventListener("change", () => render()); // تبديل النسخة عند تدوير الجهاز أو تغيير حجم النافذة
 window.addEventListener("hashchange", () => {
   document.querySelectorAll("dialog").forEach((d) => d.close());
   render();
@@ -92,5 +114,6 @@ document.querySelector(".skip-link").addEventListener("click", (e) => {
   e.preventDefault();
   document.getElementById("main")?.focus();
 });
+mountPullCord();
 render();
 startAuth();

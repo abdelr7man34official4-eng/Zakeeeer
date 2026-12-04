@@ -1,4 +1,5 @@
 import { h } from "../ui/dom.js";
+import { loadingBox } from "../ui/skeleton.js";
 import { pageHead, field, bindForm, stat } from "../ui/components.js";
 import { openDialog } from "../ui/dialog.js";
 import { runWrite } from "../ui/write.js";
@@ -90,7 +91,7 @@ export function libraryPage({ state, onCleanup }) {
     shop.disabled = library.status !== "ready" || !progress.summary;
     if (library.status === "loading") {
       signature = "";
-      view.replaceChildren(h("div", { class: "loader", role: "status" }, h("span", { class: "spinner" }), navigator.onLine ? "جارٍ فتح مكتبتك…" : "في انتظار الاتصال بالإنترنت…"));
+      view.replaceChildren(loadingBox(navigator.onLine ? "جارٍ فتح مكتبتك…" : "في انتظار الاتصال بالإنترنت…", !navigator.onLine));
       return;
     }
     if (library.status === "error") {

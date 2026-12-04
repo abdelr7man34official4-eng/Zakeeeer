@@ -1,0 +1,17 @@
+/* حبل الأباجورة */
+.cord { position: fixed; top: 0; left: 1.6rem; z-index: 40; width: 28px; display: flex; flex-direction: column; align-items: center;
+  transform-origin: top center; transform: rotate(var(--sway, 0deg)); pointer-events: none; direction: ltr; }
+.cord-line { width: 2px; height: calc(var(--rest, 74px) + var(--pull, 0px)); background: linear-gradient(90deg, var(--muted), var(--text));
+  opacity: .75; border-radius: 2px; }
+.cord-bead { pointer-events: auto; position: relative; width: 22px; height: 22px; margin-top: -2px; border-radius: 50%; padding: 0; cursor: grab;
+  border: 1px solid var(--glass-line); background: var(--glass-sheen), var(--glass-strong); box-shadow: var(--glass-inset), 0 4px 10px rgba(0,0,0,.22);
+  touch-action: none; -webkit-tap-highlight-color: transparent; }
+.cord-bead::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: var(--muted); transition: background .25s, box-shadow .25s; }
+.cord-bead[aria-checked="true"]::before { background: #ffd666; box-shadow: 0 0 10px 2px rgba(255, 214, 102, .7); }
+.cord.is-held .cord-bead { cursor: grabbing; }
+.cord-bead::after { content: ""; position: absolute; inset: -12px; } /* منطقة لمس أكبر */
+.cord-bead:focus-visible { outline: 3px solid var(--focus, #2f6fdb); outline-offset: 3px; }
+:root[data-motion="reduce"] .cord-bead::before { transition: none; }
+@media (max-width: 760px) { .cord { left: 4.8rem; --rest: 52px; } }
+@media print { .cord { display: none; } }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .35s; }
