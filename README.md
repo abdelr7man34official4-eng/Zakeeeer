@@ -5,7 +5,7 @@
 ## ١) هيكل المشروع
 ```
 zakker/
-├─ public/                 ← الموقع نفسه (هذا فقط ما يُنشر)
+├─ (الموقع نفسه في الجذر: index.html و css و js و assets)
 │  ├─ index.html           ← الصفحة الوحيدة، والتنقل يتم عبر #/
 │  ├─ assets/              ← الأيقونة
 │  ├─ css/
@@ -43,7 +43,7 @@ zakker/
 1. من الصفحة الرئيسية للمشروع اضغط رمز الويب `</>` (أو Add app ← Web).
 2. اكتب الاسم `zakker-web`. لا يلزم تفعيل Hosting الآن. اضغط Register app.
 3. ستظهر كتلة `const firebaseConfig = { ... }`.
-4. افتح `public/js/config/firebase-config.js` في أي محرر (VS Code مثلاً).
+4. افتح `js/config/firebase-config.js` في أي محرر (VS Code مثلاً).
 5. استبدل القيم الأربع `apiKey` و`authDomain` و`projectId` و`appId` بقيمك، واترك باقي الملف كما هو، ثم احفظ.
 
 > هذه القيم **ليست سرية** وتظهر في أي موقع يستخدم Firebase. الحماية من القواعد.
@@ -74,7 +74,7 @@ zakker/
 **الطريقة السهلة (VS Code):**
 1. ثبّت VS Code ثم إضافة **Live Server** من تبويب Extensions.
 2. File ← Open Folder ← اختر مجلد `zakker`.
-3. انقر يميناً على `public/index.html` ← **Open with Live Server**.
+3. انقر يميناً على `index.html` ← **Open with Live Server**.
 
 **أو إن كان Python مثبتاً:** داخل مجلد المشروع:
 ```
