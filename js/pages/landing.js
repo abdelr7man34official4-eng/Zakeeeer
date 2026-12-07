@@ -12,7 +12,7 @@ const FEATURES = [
 export function landingPage({ state }) {
   const signedIn = state.status === "ready";
   return h("div", {},
-    h("header", { class: "container topbar" }, brand(),
+    h("header", { class: "container topbar" }, brand("#/", { animate: true }),
       h("nav", { class: "actions" }, signedIn
         ? h("a", { class: "btn btn-primary", href: "#/dashboard" }, "لوحتي")
         : [h("a", { class: "btn btn-ghost", href: "#/login" }, "تسجيل الدخول"), h("a", { class: "btn btn-primary", href: "#/register" }, "حساب جديد")])),

@@ -1,9 +1,10 @@
 import { h } from "./dom.js";
 import { icon } from "./icons.js";
+import { logo } from "./logo.js";
 import { isValidPhoto } from "../utils/photo-logic.js";
 
-export const brand = (href = "#/") =>
-  h("a", { class: "brand", href }, h("img", { src: "assets/favicon.svg", alt: "" }), "ذاكر");
+export const brand = (href = "#/", { animate = false } = {}) =>
+  h("a", { class: "brand", href, "aria-label": "ذاكر" }, logo({ animate }));
 
 export const pageHead = (title, subtitle) =>
   h("header", { class: "page-head" }, h("h1", {}, title), h("p", { class: "muted" }, subtitle));
@@ -39,16 +40,33 @@ export function bookcase({ books = 0, shelves = 1, locked = 1, animate = false, 
   return h("div", { class: "bookcase", role: "img", "aria-label": label }, rows);
 }
 
+/** زر العين: يُظهر كلمة المرور ويُخفيها ليراجع الطالب ما كتبه */
+function withEye(input) {
+  const button = h("button", { class: "eye", type: "button", "aria-pressed": "false", "aria-label": "إظهار كلمة المرور", title: "إظهار كلمة المرور" }, icon("eye", 20));
+  button.addEventListener("click", () => {
+    const visible = input.type === "password";
+    input.type = visible ? "text" : "password";
+    button.setAttribute("aria-pressed", String(visible));
+    const label = visible ? "إخفاء كلمة المرور" : "إظهار كلمة المرور";
+    button.setAttribute("aria-label", label);
+    button.title = label;
+    button.replaceChildren(icon(visible ? "eyeOff" : "eye", 20));
+    input.focus({ preventScroll: true });
+  });
+  return h("div", { class: "pw-wrap" }, input, button);
+}
+
 /** حقل نموذج مع رسالة خطأ مرتبطة به */
 export function field({ name, label, type = "text", hint, validate, control, ...props }) {
   const id = `f-${name}`;
   const input = control
     ? h(control.tag, { id, name, ...props }, control.children || [])
     : h("input", { id, name, type, ...props });
+  const isPassword = !control && type === "password";
   if (control && props.value != null) input.value = props.value;
   const error = h("span", { class: "error", id: `${id}-error`, role: "alert" });
   input.setAttribute("aria-describedby", error.id);
-  const el = h("div", { class: "field" }, h("label", { for: id }, label), input, hint && h("span", { class: "hint" }, hint), error);
+  const el = h("div", { class: "field" }, h("label", { for: id }, label), isPassword ? withEye(input) : input, hint && h("span", { class: "hint" }, hint), error);
   return {
     el, input,
     check() {

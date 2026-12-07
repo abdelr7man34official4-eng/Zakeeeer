@@ -8,6 +8,7 @@ import { sortMissions, dueLabel, todayString } from "../utils/mission-logic.js";
 import { watchSessionData } from "../core/session-data.js";
 import { sumStudy, sessionsOfDay, formatDuration } from "../utils/timer-logic.js";
 import { progressSection } from "../ui/progress-view.js";
+import { paperProgress } from "../utils/paper-logic.js";
 import { errorMessage } from "../utils/errors.js";
 
 export function dashboardPage({ state, onCleanup }) {
@@ -43,6 +44,14 @@ export function dashboardPage({ state, onCleanup }) {
     ].filter(Boolean));
   }));
 
+  const paperCard = h("p", { class: "muted" }, "جارٍ التحميل…");
+  onCleanup(watchStudy(user.uid, (data) => {
+    if (data.status === "loading") return;
+    if (data.status === "error") { paperCard.textContent = "تعذر تحميل المواد."; return; }
+    const { total, done } = paperProgress(data.subjects);
+    paperCard.textContent = total ? `خلّصت ${done} من ${total} مادة.` : "اكتب موادك وعلّم عليها كل ما تخلّص مادة.";
+  }));
+
   const shelf = h("div", {}, h("p", { class: "muted" }, "جارٍ التحميل…"));
   onCleanup(watchLibraryData(user.uid, (data) => {
     if (data.status === "loading") return;
@@ -63,6 +72,8 @@ export function dashboardPage({ state, onCleanup }) {
       h("div", { class: "stack" },
         progressSection(user.uid, onCleanup),
         h("section", { class: "card" }, h("h2", {}, "هدفك اليومي"), today),
+        h("section", { class: "card" }, h("h2", {}, "ورقة المواد"), paperCard,
+          h("a", { class: "btn btn-ghost", href: "#/paper" }, "افتح الورقة")),
         h("section", { class: "card" }, h("h2", {}, "ملفك"),
           h("p", { class: "muted" }, profile.major ? "يمكنك تعديل ملفك في أي وقت." : "أضف جامعتك وتخصصك."),
           h("a", { class: "btn btn-ghost", href: "#/profile" }, "فتح ملفي")))));

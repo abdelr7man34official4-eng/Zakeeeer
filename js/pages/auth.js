@@ -9,8 +9,8 @@ import { isConfigured } from "../config/firebase-config.js";
 function authLayout(mode, form) {
   const tab = (path, label) => h("a", { href: `#${path}`, "aria-current": mode === path ? "page" : null }, label);
   return h("div", {},
-    h("header", { class: "container topbar" }, brand()),
     h("main", { class: "auth-wrap", id: "main", tabindex: "-1" },
+      h("div", { class: "auth-logo" }, brand("#/", { animate: true })),
       h("div", { class: "card" },
         h("nav", { class: "tabs" }, tab("/login", "تسجيل الدخول"), tab("/register", "حساب جديد")),
         !isConfigured && h("p", { class: "notice notice-danger" }, "Firebase غير مربوط بعد، لذلك التسجيل متوقف. اتبع خطوات ملف README."),

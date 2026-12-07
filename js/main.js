@@ -1,5 +1,6 @@
 import { h } from "./ui/dom.js";
-import { appShell } from "./ui/shell.js";
+import { appShell, NAV } from "./ui/shell.js";
+import { slideDirection, captureLeaving, playSlide } from "./ui/transition.js";
 import { pageSkeleton } from "./ui/skeleton.js";
 import { mobileQuery } from "./ui/device.js";
 import { state, setState, subscribe } from "./core/store.js";
@@ -29,10 +30,16 @@ const loaded = new Map(); // مسار الصفحة -> دالة الرسم بعد
 
 const framed = (route, content) => (route.access === "private" ? appShell(content, currentPath(), state.profile) : h("div", { class: "container" }, content));
 
+const TABS = NAV.map((n) => n[0]);
+let shownPath = null;   // آخر صفحة ظهرت
+let leaving = null;     // لقطة الصفحة المغادِرة حتى يدخل محتوى الصفحة الجديدة
+
 async function render() {
   cleanups.splice(0).forEach((fn) => fn());
   const token = ++renderToken;
   const path = currentPath();
+  if (path !== shownPath && !leaving) leaving = captureLeaving(root, slideDirection(shownPath, path, TABS));
+  if (path === shownPath) leaving = null;
   const { redirect, route } = resolveRoute(routes, path, state.status);
   if (!route) {
     root.replaceChildren(message("الصفحة غير موجودة", "تحقق من الرابط.", h("a", { class: "btn btn-primary", href: "#/" }, "الصفحة الرئيسية")));
@@ -64,6 +71,9 @@ async function render() {
   }
   const view = loaded.get(path)({ state, path, onCleanup: (fn) => cleanups.push(fn) });
   root.replaceChildren(route.access === "private" ? appShell(view, path, state.profile) : view);
+  playSlide(root, leaving);
+  leaving = null;
+  shownPath = path;
   document.title = `${route.title} | ذاكر`;
 }
 

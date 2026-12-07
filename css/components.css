@@ -110,3 +110,14 @@ button.spine:hover, button.spine:focus-visible { translate: 0 -6px; }
 @keyframes book-in { 0% { opacity: 0; translate: 0 -40px; scale: 1.15; } 70% { opacity: 1; translate: 0 0; scale: 1; filter: brightness(1.5); } 100% { filter: none; } }
 .showcase { height: auto; min-height: 58px; flex-wrap: wrap; justify-content: center; align-items: center; padding-block: .5rem; font-size: .8rem; color: var(--text); }
 .room .medal { background: #f3d58f; color: #3b2c0c; border: 2px solid #b8862c; border-radius: 999px; padding: .05rem .7rem; font-size: .75rem; font-weight: 600; }
+
+/* زر العين داخل حقل كلمة المرور */
+.pw-wrap { position: relative; }
+.pw-wrap input { padding-right: 3rem; }
+.eye { position: absolute; top: 50%; right: .35rem; transform: translateY(-50%); width: 2.4rem; height: 2.4rem; display: grid; place-items: center;
+  border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; transition: color .2s, background .2s; }
+.eye:hover { color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); }
+.eye:focus-visible { outline: 3px solid var(--primary); outline-offset: 1px; }
+.eye[aria-pressed="true"] { color: var(--primary); }
+body { overflow-x: clip; }
+#app { overflow-x: clip; }

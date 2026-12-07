@@ -39,6 +39,12 @@ export async function updateSubject(uid, id, data) {
   await fs.updateDoc(ref(id), { ...data, updatedAt: fs.serverTimestamp() });
 }
 
+/** علامة "خلّصت مذاكرة المادة" على ورقة المواد */
+export async function setSubjectDone(uid, id, done) {
+  const { fs, ref } = await context(uid, "subjects");
+  await fs.updateDoc(ref(id), { done: Boolean(done), updatedAt: fs.serverTimestamp() });
+}
+
 export async function deleteSubject(uid, id) {
   const { fs, ref } = await context(uid, "subjects");
   await fs.deleteDoc(ref(id));

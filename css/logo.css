@@ -1,0 +1,17 @@
+/* شعار ذاكر: الألوان تتبع الوضع الفاتح/الداكن، والزخارف تتحرك بخفة */
+:root { --logo-a: #1b2b42; --logo-b: #2c5580; --logo-mark: #4f7d68; }
+:root[data-theme="dark"] { --logo-a: #f4f6ee; --logo-b: #8fbbe6; --logo-mark: #8fd1b0; }
+
+.logo { display: block; height: 2.5rem; width: auto; overflow: visible; }
+.logo .lg-mark { fill: var(--logo-mark); }
+.logo .lg-mark path, .logo .lg-main path { transform-box: fill-box; transform-origin: center; }
+.brand:hover .lg-mark path { animation: lg-wiggle .6s ease both; animation-delay: calc(var(--i) * 70ms); }
+.auth-wrap .logo, .logo.logo-xl { height: clamp(4rem, 14vw, 6.5rem); }
+
+.logo.is-animated .lg-main path { animation: lg-rise .7s cubic-bezier(.22, 1, .36, 1) both; animation-delay: calc(var(--i) * 110ms); }
+.logo.is-animated .lg-mark path { animation: lg-pop .65s cubic-bezier(.3, 1.7, .5, 1) both; animation-delay: calc(.55s + var(--i) * 120ms); }
+@keyframes lg-rise { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+@keyframes lg-pop { from { opacity: 0; transform: translateY(-26px) rotate(-12deg) scale(.4); } }
+@keyframes lg-wiggle { 40% { transform: translateY(-5px) rotate(-8deg); } 70% { transform: translateY(1px) rotate(4deg); } }
+:root[data-motion="reduce"] .logo * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .logo * { animation: none !important; } }

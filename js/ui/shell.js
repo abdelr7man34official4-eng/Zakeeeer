@@ -12,6 +12,7 @@ export const NAV = [
   ["/missions", "مهامي", "missions"],
   ["/study", "مذاكرة فردية", "timer"],
   ["/library", "مكتبتي", "library"],
+  ["/paper", "ورقة المواد", "paper"],
   ["/rooms", "غرف المذاكرة", "rooms"],
   ["/friends", "الأصدقاء", "friends"],
   ["/leaderboard", "المتصدرون", "trophy"],

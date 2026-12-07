@@ -7,6 +7,7 @@ export const routes = {
   "/register": { title: "حساب جديد", access: "guest", load: lazy("auth", "registerPage"), skeleton: "auth" },
   "/dashboard": { title: "لوحتي", access: "private", load: lazy("dashboard", "dashboardPage"), skeleton: "cards" },
   "/missions": { title: "مهامي", access: "private", load: lazy("missions", "missionsPage"), skeleton: "list" },
+  "/paper": { title: "ورقة المواد", access: "private", load: lazy("paper", "paperPage"), skeleton: "form" },
   "/study": { title: "مذاكرة فردية", access: "private", load: lazy("study", "studyPage"), skeleton: "study" },
   "/library": { title: "مكتبتي", access: "private", load: lazy("library", "libraryPage"), skeleton: "cards" },
   "/stats": { title: "الإحصائيات", access: "private", load: lazy("stats", "statsPage"), skeleton: "cards" },

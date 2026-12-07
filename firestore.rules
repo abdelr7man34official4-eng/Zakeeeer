@@ -40,8 +40,9 @@ service cloud.firestore {
     }
 
     function validSubject(d) {
-      return d.keys().hasOnly(['name','color','createdAt','updatedAt'])
+      return d.keys().hasOnly(['name','color','createdAt','updatedAt','done'])
         && d.keys().hasAll(['name','color','createdAt','updatedAt'])
+        && (!('done' in d) || d.done is bool)
         && isText(d.name, 1, 40)
         && d.color in ['sage','ocean','sand','rose','plum','ink']
         && d.updatedAt == request.time;
