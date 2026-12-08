@@ -8,6 +8,7 @@ import { navigate } from "../core/router.js";
 import { isMobile } from "./device.js";
 import { siteFooter } from "./social.js";
 import { isInstalled } from "../core/install.js";
+import { friendRequestCount } from "../core/badges.js";
 
 export const NAV = [
   ["/dashboard", "الرئيسية", "home"],
@@ -23,8 +24,13 @@ export const NAV = [
   ["/settings", "الإعدادات", "settings"],
 ];
 
+/** نقطة حمراء صغيرة؛ تظهر وتختفي من badges.js عبر الخاصية data-badge */
+const dot = (name = "friends") =>
+  h("span", { class: "nav-dot", "data-badge": name, hidden: friendRequestCount() === 0 }, h("span", { class: "sr-only" }, "عندك طلب صداقة جديد"));
+
 const link = ([path, label, name], active) =>
-  h("a", { class: "nav-link", href: `#${path}`, "aria-current": path === active ? "page" : null }, icon(name), h("span", {}, label));
+  h("a", { class: "nav-link", href: `#${path}`, "aria-current": path === active ? "page" : null },
+    h("span", { class: "nav-ic" }, icon(name), path === "/friends" ? dot() : null), h("span", {}, label));
 
 async function doLogout() {
   try { await logout(); navigate("/"); }
@@ -49,7 +55,7 @@ export function appShell(content, active, profile) {
   const more = h("button", {
     class: "nav-link", type: "button", "aria-expanded": "false", "aria-controls": "more",
     onClick: () => { sheet.hidden = !sheet.hidden; more.setAttribute("aria-expanded", String(!sheet.hidden)); },
-  }, icon("more"), h("span", {}, "المزيد"));
+  }, h("span", { class: "nav-ic" }, icon("more"), dot()), h("span", {}, "المزيد"));
   return h("div", { class: "shell mobile" },
     h("div", { class: "mobile-head" }, brand("#/dashboard"), me),
     h("main", { class: "main", id: "main", tabindex: "-1" }, content, siteFooter()),

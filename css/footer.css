@@ -1,9 +1,9 @@
 /* تذييل الموقع، وأيقونات التواصل، وصفحة التنزيل */
-.site-footer { display: flex; flex-direction: column; align-items: center; gap: .7rem; padding: 2rem 0 1.2rem; color: var(--muted); text-align: center; }
-.site-credit { margin: 0; font-size: .92rem; }
+.site-footer { display: flex; flex-direction: column; align-items: center; gap: .45rem; padding: 1.4rem 0 .9rem; color: var(--muted); text-align: center; }
+.site-credit { margin: 0; font-size: .75rem; }
 .owner { color: var(--text); font-weight: 700; unicode-bidi: isolate; }
-.socials { display: flex; gap: .6rem; justify-content: center; }
-.social { width: 2.25rem; height: 2.25rem; display: grid; place-items: center; border-radius: 50%; color: var(--text); text-decoration: none;
+.socials { display: flex; gap: .4rem; justify-content: center; }
+.social { width: 1.75rem; height: 1.75rem; display: grid; place-items: center; border-radius: 50%; color: var(--text); text-decoration: none;
   border: 1px solid var(--glass-line, var(--line)); background: var(--glass-strong, transparent); transition: transform .2s, color .2s, background .2s; }
 .social:hover { transform: translateY(-2px); }
 .social-whatsapp { color: #1c8a4c; }
@@ -54,3 +54,13 @@
 .nav-install .dl-badge { width: 1.8rem; height: 1.8rem; }
 @media (max-height: 880px) { .sidebar { gap: .15rem; } .sidebar .nav-link { padding-block: .45rem; } .sidebar .brand { margin-bottom: .4rem; } }
 .more-sheet .logout { grid-column: 1 / -1; justify-content: center; }
+
+/* نقطة طلبات الصداقة */
+.nav-ic { position: relative; display: inline-grid; place-items: center; }
+.nav-dot { position: absolute; top: -3px; inset-inline-start: -4px; width: .7rem; height: .7rem; border-radius: 50%; background: #e5383b;
+  box-shadow: 0 0 0 2px var(--surface, #fffdf7); animation: dot-pulse 2s ease-out infinite; }
+.nav-dot[hidden] { display: none; }
+@keyframes dot-pulse { 0% { box-shadow: 0 0 0 2px var(--surface, #fffdf7), 0 0 0 2px rgba(229, 56, 59, .55); } 70%, 100% { box-shadow: 0 0 0 2px var(--surface, #fffdf7), 0 0 0 9px rgba(229, 56, 59, 0); } }
+:root[data-motion="reduce"] .nav-dot { animation: none; }
+@media (prefers-reduced-motion: reduce) { .nav-dot { animation: none; } }
+

@@ -18,6 +18,7 @@ import { resetSessionData } from "./core/session-data.js";
 import { startRewards, stopRewards } from "./core/progress-data.js";
 import { startLibrary, stopLibrary } from "./core/library-data.js";
 import { resetSocialData } from "./core/friends-data.js";
+import { startBadges, stopBadges } from "./core/badges.js";
 
 const root = document.getElementById("app");
 
@@ -87,6 +88,7 @@ async function startAuth() {
       if (!user) {
         stopRewards();
         stopLibrary();
+        stopBadges();
         resetSocialData();
         resetStudyData();
         resetSessionData();
@@ -102,6 +104,7 @@ async function startAuth() {
         startLibrary(user.uid);
         setState({ status: "ready", ...data, error: null });
         startRewards(user.uid);
+        startBadges(user.uid);
       } catch (error) {
         console.error(error);
         if (ticket === latest) setState({ status: "error", error });
