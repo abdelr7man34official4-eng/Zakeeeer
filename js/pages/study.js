@@ -16,11 +16,14 @@ import { currentParam } from "../core/router.js";
 
 const STATE = { running: "تذاكر الآن", paused: "متوقف مؤقتاً", break: "استراحة" };
 
+let kept = null;
+
 export function studyPage({ state, onCleanup }) {
   const uid = state.user.uid;
   let study;
   let log;
-  let summary = null;
+  // ملخص الجلسة يبقى لدقيقتين حتى لو أُعيد رسم الصفحة (مثلاً بعد تحديث النقاط)
+  let summary = kept && Date.now() - kept.at < 120000 ? kept.value : null;
   let selected = currentParam("mission");
   let signature = "";
   let busy = false;
@@ -52,6 +55,7 @@ export function studyPage({ state, onCleanup }) {
     }
     confirmDialog("إنهاء الجلسة", "سيُحفظ وقت مذاكرتك في السجل.", "إنهاء وحفظ", () => act(async () => {
       summary = { ...(await endSession(uid, timer.sessionId)), sessionId: timer.sessionId };
+      kept = { value: summary, at: Date.now() };
       toast("حُفظت جلستك.");
     }));
   }
@@ -84,7 +88,7 @@ export function studyPage({ state, onCleanup }) {
         mission?.status === "pending" && button("أنهيت المحاضرة", () => {
           runWrite(setMissionDone(uid, mission.id, true), "اكتملت المهمة.");
         }, "btn-primary"),
-        button("جلسة جديدة", () => { summary = null; signature = ""; draw(); })),
+        button("جلسة جديدة", () => { summary = null; kept = null; signature = ""; draw(); })),
     ];
   }
 
@@ -155,7 +159,7 @@ export function studyPage({ state, onCleanup }) {
       : `p:${selected}:${JSON.stringify(study.missions)}:${log.sessions.length}`;
     if (next !== signature) {
       signature = next;
-      if (t) summary = null;
+      if (t) { summary = null; kept = null; }
       else clock = null;
       stage.replaceChildren(...(t ? timerView(t) : summary ? summaryView() : pickerView()).filter(Boolean));
     }

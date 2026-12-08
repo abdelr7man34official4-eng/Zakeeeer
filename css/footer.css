@@ -1,0 +1,30 @@
+/* تذييل الموقع، وأيقونات التواصل، وصفحة التنزيل */
+.site-footer { display: flex; flex-direction: column; align-items: center; gap: .7rem; padding: 2rem 0 1.2rem; color: var(--muted); text-align: center; }
+.site-credit { margin: 0; font-size: .92rem; }
+.owner { color: var(--text); font-weight: 700; unicode-bidi: isolate; }
+.socials { display: flex; gap: .6rem; justify-content: center; }
+.social { width: 2.25rem; height: 2.25rem; display: grid; place-items: center; border-radius: 50%; color: var(--text); text-decoration: none;
+  border: 1px solid var(--glass-line, var(--line)); background: var(--glass-strong, transparent); transition: transform .2s, color .2s, background .2s; }
+.social:hover { transform: translateY(-2px); }
+.social-whatsapp:hover { color: #fff; background: #25a55f; border-color: #25a55f; }
+.social-instagram:hover { color: #fff; background: linear-gradient(45deg, #f09433, #dc2743 55%, #bc1888); border-color: transparent; }
+.social-facebook:hover { color: #fff; background: #1877f2; border-color: #1877f2; }
+.social:focus-visible, .footer-link:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.footer-link { display: inline-flex; align-items: center; gap: .4rem; color: var(--muted); font-size: .9rem; text-decoration: underline; text-underline-offset: 3px; }
+.footer-link:hover { color: var(--text); }
+.shell.mobile .site-footer { padding-bottom: 6.5rem; } /* مساحة للشريط السفلي العائم */
+
+.install { max-width: 720px; }
+.install-hero { text-align: center; padding-block: 1.2rem .6rem; }
+.install-hero h1 { font-size: clamp(1.8rem, 5vw, 2.6rem); }
+.install-tabs { margin: 1rem auto; max-width: 22rem; }
+.install-card { margin-top: .6rem; }
+.btn-install { min-height: 3rem; font-size: 1.05rem; }
+.install-state { margin: .6rem 0 1rem; }
+.steps { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; gap: .9rem; }
+.step { display: grid; grid-template-columns: auto auto 1fr; gap: .8rem; align-items: start; }
+.step p { margin: .15rem 0 0; }
+.step-n { width: 1.7rem; height: 1.7rem; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: .9rem; background: var(--primary); color: var(--on-primary, #fff); }
+.step-ic { color: var(--primary); display: grid; place-items: center; width: 2rem; height: 1.7rem; }
+.install-note { text-align: center; margin: 1.2rem 0 0; }
+@media (prefers-reduced-motion: reduce) { .social { transition: none; } }

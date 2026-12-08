@@ -3,6 +3,7 @@ const lazy = (file, name) => () => import(`./pages/${file}.js`).then((m) => m[na
 
 export const routes = {
   "/": { title: "الرئيسية", access: "public", load: lazy("landing", "landingPage"), skeleton: "landing" },
+  "/install": { title: "تنزيل التطبيق", access: "public", load: lazy("install", "installPage"), skeleton: "form" },
   "/login": { title: "تسجيل الدخول", access: "guest", load: lazy("auth", "loginPage"), skeleton: "auth" },
   "/register": { title: "حساب جديد", access: "guest", load: lazy("auth", "registerPage"), skeleton: "auth" },
   "/dashboard": { title: "لوحتي", access: "private", load: lazy("dashboard", "dashboardPage"), skeleton: "cards" },

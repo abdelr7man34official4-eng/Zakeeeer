@@ -6,6 +6,7 @@ import { logout } from "../services/auth.service.js";
 import { errorMessage } from "../utils/errors.js";
 import { navigate } from "../core/router.js";
 import { isMobile } from "./device.js";
+import { siteFooter } from "./social.js";
 
 export const NAV = [
   ["/dashboard", "الرئيسية", "home"],
@@ -37,7 +38,7 @@ export function appShell(content, active, profile) {
   if (!isMobile()) {
     return h("div", { class: "shell desktop" },
       h("nav", { class: "card sidebar", "aria-label": "التنقل الرئيسي" }, brand("#/dashboard"), NAV.map((n) => link(n, active)), logoutButton()),
-      h("main", { class: "main", id: "main", tabindex: "-1" }, content));
+      h("main", { class: "main", id: "main", tabindex: "-1" }, content, siteFooter()));
   }
   const sheet = h("div", { class: "card more-sheet", id: "more", hidden: true }, NAV.slice(4).map((n) => link(n, active)), logoutButton());
   const more = h("button", {
@@ -46,7 +47,7 @@ export function appShell(content, active, profile) {
   }, icon("more"), h("span", {}, "المزيد"));
   return h("div", { class: "shell mobile" },
     h("div", { class: "mobile-head" }, brand("#/dashboard"), me),
-    h("main", { class: "main", id: "main", tabindex: "-1" }, content),
+    h("main", { class: "main", id: "main", tabindex: "-1" }, content, siteFooter()),
     h("nav", { class: "card tabbar", "aria-label": "تنقل الهاتف" }, NAV.slice(0, 4).map((n) => link(n, active)), more),
     sheet);
 }

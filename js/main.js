@@ -7,6 +7,7 @@ import { state, setState, subscribe } from "./core/store.js";
 import { currentPath, navigate, resolveRoute } from "./core/router.js";
 import { applyPrefs } from "./core/theme.js";
 import { mountPullCord } from "./ui/pull-cord.js";
+import "./core/install.js";
 import { watchAuth, takePendingName } from "./services/auth.service.js";
 import { ensureUserDocs, loadUserData } from "./services/user.service.js";
 import { isConfigured } from "./config/firebase-config.js";
@@ -125,5 +126,8 @@ document.querySelector(".skip-link").addEventListener("click", (e) => {
   document.getElementById("main")?.focus();
 });
 mountPullCord();
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
 render();
 startAuth();

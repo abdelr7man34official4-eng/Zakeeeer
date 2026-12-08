@@ -1,5 +1,6 @@
 import { h } from "../ui/dom.js";
 import { brand, field, bindForm } from "../ui/components.js";
+import { siteFooter } from "../ui/social.js";
 import { toast } from "../ui/toast.js";
 import { login, register, resetPassword } from "../services/auth.service.js";
 import { validators } from "../utils/validators.js";
@@ -14,7 +15,8 @@ function authLayout(mode, form) {
       h("div", { class: "card" },
         h("nav", { class: "tabs" }, tab("/login", "تسجيل الدخول"), tab("/register", "حساب جديد")),
         !isConfigured && h("p", { class: "notice notice-danger" }, "Firebase غير مربوط بعد، لذلك التسجيل متوقف. اتبع خطوات ملف README."),
-        form)));
+        form)),
+    h("div", { class: "container" }, siteFooter()));
 }
 
 const submit = (label) => h("button", { class: "btn btn-primary btn-block", type: "submit", disabled: !isConfigured }, label);

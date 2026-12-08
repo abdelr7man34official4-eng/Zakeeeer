@@ -12,6 +12,9 @@
 .cord-bead::after { content: ""; position: absolute; inset: -12px; } /* منطقة لمس أكبر */
 .cord-bead:focus-visible { outline: 3px solid var(--focus, #2f6fdb); outline-offset: 3px; }
 :root[data-motion="reduce"] .cord-bead::before { transition: none; }
-@media (max-width: 760px) { .cord { left: 4.8rem; --rest: 52px; } }
+@media (max-width: 760px) {
+  .cord { left: .35rem; --rest: 44px; }
+  .topbar, .shell.mobile .mobile-head { padding-left: 2.7rem; } /* ممر فاضي للحبل فلا يغطي الأزرار */
+}
 @media print { .cord { display: none; } }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .35s; }

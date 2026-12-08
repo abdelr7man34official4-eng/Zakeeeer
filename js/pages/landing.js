@@ -1,5 +1,6 @@
 import { h } from "../ui/dom.js";
 import { brand, bookcase } from "../ui/components.js";
+import { siteFooter } from "../ui/social.js";
 
 const FEATURES = [
   ["مهامك بترتيبك", "أضف محاضراتك ومواعيدها ورتّب أولوياتك.", null],
@@ -27,5 +28,5 @@ export function landingPage({ state }) {
       h("section", { class: "section" }, h("h2", {}, "ما الذي نبنيه"),
         h("div", { class: "grid" }, FEATURES.map(([title, text, phase]) =>
           h("article", { class: "card" }, h("h3", {}, title), h("p", { class: "muted" }, text), h("span", { class: "badge" }, phase ? `قريباً · ${phase}` : "متاح الآن")))))),
-    h("footer", { class: "container footer" }, "ذاكر | ZAKKER"));
+    h("div", { class: "container" }, siteFooter()));
 }
