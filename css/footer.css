@@ -6,6 +6,12 @@
 .social { width: 2.25rem; height: 2.25rem; display: grid; place-items: center; border-radius: 50%; color: var(--text); text-decoration: none;
   border: 1px solid var(--glass-line, var(--line)); background: var(--glass-strong, transparent); transition: transform .2s, color .2s, background .2s; }
 .social:hover { transform: translateY(-2px); }
+.social-whatsapp { color: #1c8a4c; }
+.social-instagram { color: #b02a7c; }
+.social-facebook { color: #1a6fe0; }
+:root[data-theme="dark"] .social-whatsapp { color: #5fd28d; }
+:root[data-theme="dark"] .social-instagram { color: #f08ac0; }
+:root[data-theme="dark"] .social-facebook { color: #7ab2ff; }
 .social-whatsapp:hover { color: #fff; background: #25a55f; border-color: #25a55f; }
 .social-instagram:hover { color: #fff; background: linear-gradient(45deg, #f09433, #dc2743 55%, #bc1888); border-color: transparent; }
 .social-facebook:hover { color: #fff; background: #1877f2; border-color: #1877f2; }
@@ -28,3 +34,23 @@
 .step-ic { color: var(--primary); display: grid; place-items: center; width: 2rem; height: 1.7rem; }
 .install-note { text-align: center; margin: 1.2rem 0 0; }
 @media (prefers-reduced-motion: reduce) { .social { transition: none; } }
+
+/* رابط "نزّل التطبيق" في القائمة: شارة متوهجة وسهم ينزل في الصينية */
+.nav-install { position: relative; color: var(--text); }
+.nav-install .dl-badge { position: relative; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; color: var(--on-primary, #fffdf7);
+  background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 55%, #4f9d78)); box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--primary) 70%, transparent); flex: none; }
+.nav-install .dl-badge::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--primary); opacity: 0; animation: dl-ring 2.6s ease-out infinite; }
+.nav-install .dl-badge svg { overflow: visible; }
+.nav-install .dl-arrow { animation: dl-drop 1.9s cubic-bezier(.5, 0, .3, 1) infinite; }
+.nav-install .dl-tray { animation: dl-tray 1.9s ease infinite; transform-box: fill-box; transform-origin: center; }
+.nav-install:hover .dl-arrow, .nav-install:focus-visible .dl-arrow { animation-duration: .9s; }
+@keyframes dl-drop { 0% { transform: translateY(-3px); opacity: 0; } 25% { opacity: 1; } 65% { transform: translateY(3px); opacity: 1; } 100% { transform: translateY(3px); opacity: 0; } }
+@keyframes dl-tray { 0%, 55% { transform: scaleX(1); } 70% { transform: scaleX(1.18); } 100% { transform: scaleX(1); } }
+@keyframes dl-ring { 0% { transform: scale(1); opacity: .55; } 100% { transform: scale(1.7); opacity: 0; } }
+:root[data-motion="reduce"] .nav-install .dl-arrow, :root[data-motion="reduce"] .nav-install .dl-tray, :root[data-motion="reduce"] .nav-install .dl-badge::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { .nav-install .dl-arrow, .nav-install .dl-tray, .nav-install .dl-badge::after { animation: none; } }
+
+/* ضبط المساحة: القائمة الجانبية تتسع للرابط الجديد في الشاشات القصيرة، وزر الخروج يأخذ سطراً كاملاً في قائمة الموبايل */
+.nav-install .dl-badge { width: 1.8rem; height: 1.8rem; }
+@media (max-height: 880px) { .sidebar { gap: .15rem; } .sidebar .nav-link { padding-block: .45rem; } .sidebar .brand { margin-bottom: .4rem; } }
+.more-sheet .logout { grid-column: 1 / -1; justify-content: center; }
