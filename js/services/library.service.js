@@ -8,13 +8,13 @@ export async function watchLibrary(uid, onChange, onError) {
   const options = { includeMetadataChanges: true };
   const stops = [
     fs.onSnapshot(fs.collection(db, "libraries", uid, "books"), options, (snap) => {
-      if (!data.books && snap.metadata.fromCache && snap.empty) return;
+      if (!data.books && snap.metadata.fromCache && snap.empty && navigator.onLine) return;
       data.books = snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }));
       data.confirmed = !snap.metadata.fromCache && !snap.metadata.hasPendingWrites;
       emit();
     }, onError),
     fs.onSnapshot(fs.doc(db, "libraries", uid), options, (snap) => {
-      if (!data.look && snap.metadata.fromCache && !snap.exists()) return;
+      if (!data.look && snap.metadata.fromCache && !snap.exists() && navigator.onLine) return;
       data.look = snap.exists() ? snap.data({ serverTimestamps: "estimate" }) : DEFAULT_LOOK;
       emit();
     }, onError),

@@ -7,6 +7,9 @@ import { state, setState, subscribe } from "./core/store.js";
 import { currentPath, navigate, resolveRoute } from "./core/router.js";
 import { applyPrefs } from "./core/theme.js";
 import { mountPullCord } from "./ui/pull-cord.js";
+import { showSplash } from "./ui/splash.js";
+import { mountNetStatus } from "./ui/net-status.js";
+import { startOfflineSync, stopOfflineSync } from "./core/offline-sync.js";
 import "./core/install.js";
 import { watchAuth, takePendingName } from "./services/auth.service.js";
 import { ensureUserDocs, loadUserData } from "./services/user.service.js";
@@ -21,6 +24,7 @@ import { resetSocialData } from "./core/friends-data.js";
 import { startBadges, stopBadges } from "./core/badges.js";
 
 const root = document.getElementById("app");
+showSplash(); // أنيميشن الشعار عند فتح التطبيق
 
 const message = (title, text, ...actions) =>
   h("main", { class: "auth-wrap", id: "main", style: "padding-top:3rem" },
@@ -89,6 +93,7 @@ async function startAuth() {
         stopRewards();
         stopLibrary();
         stopBadges();
+        stopOfflineSync();
         resetSocialData();
         resetStudyData();
         resetSessionData();
@@ -105,6 +110,7 @@ async function startAuth() {
         setState({ status: "ready", ...data, error: null });
         startRewards(user.uid);
         startBadges(user.uid);
+        startOfflineSync(user.uid);
       } catch (error) {
         console.error(error);
         if (ticket === latest) setState({ status: "error", error });
@@ -129,8 +135,19 @@ document.querySelector(".skip-link").addEventListener("click", (e) => {
   document.getElementById("main")?.focus();
 });
 mountPullCord();
+mountNetStatus();
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
-  addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  addEventListener("load", () => navigator.serviceWorker.register("sw.js").then(refreshOfflineCopy).catch(() => {}));
+}
+
+/** نجدد النسخة المحفوظة للعمل بدون إنترنت (مرة كل 12 ساعة تقريباً) حتى لا تتأخر عن آخر تحديث */
+function refreshOfflineCopy(registration) {
+  try {
+    const last = Number(localStorage.getItem("zakker:sw-refresh")) || 0;
+    if (!navigator.onLine || Date.now() - last < 12 * 3600 * 1000) return;
+    localStorage.setItem("zakker:sw-refresh", String(Date.now()));
+    navigator.serviceWorker.ready.then((ready) => (ready.active || registration.active)?.postMessage("refresh"));
+  } catch { /* التخزين غير متاح */ }
 }
 render();
 startAuth();

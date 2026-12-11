@@ -147,9 +147,20 @@ service cloud.firestore {
              resource.data.segmentStartedAt, resource.data.state == 'break');
     }
 
+    // جلسة مرتبطة بمحاضرة موجودة، أو «مذاكرة حرة» (missionId = free) بدون محاضرة
     function validTimerMission(uid, t) {
+      return t.missionId == 'free' ? validFreeTimer(uid, t) : validLectureTimer(uid, t);
+    }
+
+    function validLectureTimer(uid, t) {
       let m = get(/databases/$(database)/documents/users/$(uid)/missions/$(t.missionId)).data;
       return m.status == 'pending' && m.title == t.missionTitle && m.subjectId == t.subjectId;
+    }
+
+    // المذاكرة الحرة: عنوان قصير، والمادة إما free (بدون مادة) أو مادة موجودة عند الطالب
+    function validFreeTimer(uid, t) {
+      return isText(t.missionTitle, 1, 100)
+        && (t.subjectId == 'free' || subjectExists(uid, t.subjectId));
     }
 
     // السجل: يُنشأ فقط من مؤقت جارٍ يُحذف في نفس العملية، ولا يُعدَّل ولا يُحذف
@@ -165,11 +176,29 @@ service cloud.firestore {
         && validGain(s.breakSeconds, t.breakSeconds, t.segmentStartedAt, t.state == 'break');
     }
 
+    // جلسة ذُوكرت بدون إنترنت: لا يستطيع السيرفر مراقبة وقتها لحظة بلحظة، فنحدّها بما يمكن التحقق منه:
+    // لا يتجاوز مجموع المذاكرة والاستراحة الزمن الذي مرّ على آخر قياس لساعة السيرفر (timer/clock)،
+    // ولا يتجاوز 6 ساعات للجلسة. وقت الانتهاء يأتي من السيرفر دائماً.
+    function validOffline(uid, s) {
+      let clockPath = /databases/$(database)/documents/users/$(uid)/timer/clock;
+      return s.keys().hasOnly(['missionId','missionTitle','subjectId','studySeconds','breakSeconds','startedAt','endedAt','offline'])
+        && s.keys().hasAll(['missionId','missionTitle','subjectId','studySeconds','breakSeconds','startedAt','endedAt','offline'])
+        && s.offline == true
+        && isText(s.missionId, 1, 40) && isText(s.missionTitle, 1, 100) && isText(s.subjectId, 1, 40)
+        && s.studySeconds is int && s.studySeconds >= 60 && s.studySeconds <= 21600
+        && s.breakSeconds is int && s.breakSeconds >= 0 && s.breakSeconds <= 21600
+        && s.startedAt is timestamp && s.startedAt <= request.time
+        && s.endedAt == request.time
+        && exists(clockPath)
+        && s.studySeconds + s.breakSeconds <= (request.time - get(clockPath).data.at).seconds() + 60;
+    }
+
     match /users/{uid}/studySessions/{sessionId} {
       allow read: if isOwner(uid);
       allow create: if isOwner(uid)
-        && validRecord(uid, sessionId, request.resource.data)
-        && !existsAfter(timerPath(uid));
+        && ('offline' in request.resource.data
+          ? validOffline(uid, request.resource.data)
+          : (validRecord(uid, sessionId, request.resource.data) && !existsAfter(timerPath(uid))));
       allow update, delete: if false;
     }
 

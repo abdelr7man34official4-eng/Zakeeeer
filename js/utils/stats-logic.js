@@ -30,7 +30,7 @@ export function topSubject(sessions, subjects) {
   const totals = new Map();
   sessions.forEach((s) => totals.set(s.subjectId, (totals.get(s.subjectId) || 0) + s.studySeconds));
   const best = [...totals].sort((a, b) => b[1] - a[1])[0];
-  return best ? { name: subjects.find((s) => s.id === best[0])?.name ?? "مادة محذوفة", seconds: best[1] } : null;
+  return best ? { name: best[0] === "free" ? "مذاكرة حرة" : (subjects.find((s) => s.id === best[0])?.name ?? "مادة محذوفة"), seconds: best[1] } : null;
 }
 
 /** نسبة ما أُنجز هذا الأسبوع من (المنجز هذا الأسبوع + المتبقي) */

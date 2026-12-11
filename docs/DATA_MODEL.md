@@ -19,7 +19,7 @@
 |---|---|---|
 | `timer/active` | sessionId, missionId, missionTitle, subjectId, state, startedAt, segmentStartedAt, studySeconds, breakSeconds | صاحبه، بزيادة وقت محكومة بساعة السيرفر |
 | `timer/clock` | at | صاحبه (لقياس ساعة السيرفر) |
-| `studySessions/{sessionId}` | missionId, missionTitle, subjectId, studySeconds, breakSeconds, startedAt, endedAt | صاحبه، إنشاء فقط |
+| `studySessions/{sessionId}` | missionId, missionTitle, subjectId, studySeconds, breakSeconds, startedAt, endedAt, (offline) | صاحبه، إنشاء فقط. `missionId = "free"` للمذاكرة الحرة. `offline: true` لجلسة ذُوكرت بدون إنترنت وحدّها الأعلى مقيّد بآخر قياس لـ `timer/clock` |
 
 ## المنفذ في المرحلة الرابعة
 | المسار | الحقول | الصلاحية |

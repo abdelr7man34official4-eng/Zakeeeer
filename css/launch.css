@@ -1,0 +1,15 @@
+/* شاشة البداية بشعار ذاكر + شريط حالة الاتصال */
+.splash { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--bg); transition: opacity .5s var(--ease), visibility .5s; }
+.splash::before, .splash::after { content: ""; position: absolute; width: 60vmax; height: 60vmax; border-radius: 50%; filter: blur(70px); pointer-events: none; }
+.splash::before { background: var(--orb-1); inset-block-start: -25vmax; inset-inline-start: -20vmax; }
+.splash::after { background: var(--orb-2); inset-block-end: -28vmax; inset-inline-end: -22vmax; }
+.splash.is-out { opacity: 0; visibility: hidden; pointer-events: none; }
+.splash .logo-splash { position: relative; z-index: 1; height: auto; width: min(68vw, 420px); }
+.splash.is-on .logo-splash { animation: splash-breathe 2.4s ease-in-out both; }
+@keyframes splash-breathe { 0% { transform: scale(.94); } 60% { transform: scale(1); } 100% { transform: scale(1.03); } }
+:root[data-motion="reduce"] .splash .logo-splash { animation: none; }
+@media (prefers-reduced-motion: reduce) { .splash .logo-splash { animation: none; } }
+
+.net-pill { position: fixed; z-index: 90; inset-inline: 1rem; inset-block-start: calc(env(safe-area-inset-top, 0px) + .6rem); margin-inline: auto; width: fit-content; max-width: calc(100% - 2rem); text-align: center; font-size: .88rem; font-weight: 600; padding: .45rem 1rem; border-radius: 999px; background: var(--amber); color: #1f3046; box-shadow: var(--shadow); pointer-events: none; animation: rise .45s var(--ease); }
+.net-pill.is-back { background: var(--sage); color: #fff; }
+.net-pill[hidden] { display: none; }

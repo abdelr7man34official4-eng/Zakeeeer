@@ -2,6 +2,7 @@ import { getFirebase } from "../firebase/init.js";
 import { ZERO_SUMMARY, PRICES, applyReward, rewardId } from "../utils/xp-logic.js";
 import { weekId, monthId, scoreId, nearBoundary } from "../utils/social-logic.js";
 import { serverNow } from "./study.service.js";
+import { isOfflineError, withTimeout } from "../utils/net.js";
 
 const fail = (code) => Object.assign(new Error(code), { code });
 
@@ -16,16 +17,21 @@ async function context(uid) {
 
 export async function watchProgress(uid, onChange, onError) {
   const { db, fs, summary } = await context(uid);
-  await fs.runTransaction(db, async (tx) => {
-    if (!(await tx.get(summary)).exists()) tx.set(summary, { ...ZERO_SUMMARY, owned: [], updatedAt: fs.serverTimestamp() });
-  });
+  // إنشاء الملخص لأول مرة يحتاج السيرفر؛ بدون إنترنت نقرأ النسخة المحفوظة على الجهاز
+  if (navigator.onLine) {
+    try {
+      await withTimeout(fs.runTransaction(db, async (tx) => {
+        if (!(await tx.get(summary)).exists()) tx.set(summary, { ...ZERO_SUMMARY, owned: [], updatedAt: fs.serverTimestamp() });
+      }), 12000);
+    } catch (error) { if (!isOfflineError(error)) throw error; }
+  }
   const data = {};
   const confirmed = {};
   const emit = () => {
     if (data.summary && data.rewards && data.achievements) onChange({ ...data, confirmed: Object.values(confirmed).every(Boolean) });
   };
   const watch = (name, ref, read) => fs.onSnapshot(ref, { includeMetadataChanges: true }, (snap) => {
-    if (!data[name] && snap.metadata.fromCache) return;
+    if (!data[name] && snap.metadata.fromCache && navigator.onLine) return; // بدون إنترنت لن يصل رد السيرفر، فنعرض المحفوظ
     data[name] = read(snap);
     confirmed[name] = !snap.metadata.fromCache && !snap.metadata.hasPendingWrites;
     emit();
