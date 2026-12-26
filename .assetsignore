@@ -1,0 +1,14 @@
+# ملفات للمطوّر فقط، لا تُنشر على الموقع
+_headers
+.assetsignore
+README.md
+docs
+firebase.json
+firestore.rules
+.gitignore
+.gitattributes
+.nojekyll
+*.zip
+*.log
+.env
+serviceAccount*.json

@@ -1,8 +1,8 @@
 // شاشة البداية: يظهر شعار ذاكر بحركته الكاملة أول ما يُفتح التطبيق ثم تختفي بنعومة.
 import { logo } from "./logo.js";
 
-const SHOW_MS = 2300;   // مدة الحركة (الحروف ثم الزخارف تقفز في أماكنها)
-const FADE_MS = 500;
+const SHOW_MS = 1900;   // مدة الحركة (الحروف ثم الزخارف تقفز في أماكنها)
+const FADE_MS = 350;
 
 export function showSplash() {
   const box = document.getElementById("splash");

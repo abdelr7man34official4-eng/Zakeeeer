@@ -12,10 +12,11 @@ import { friendRequestCount } from "../core/badges.js";
 
 export const NAV = [
   ["/dashboard", "الرئيسية", "home"],
+  ["/planner", "مخطط 2027", "plan"],
   ["/missions", "مهامي", "missions"],
   ["/study", "مذاكرة فردية", "timer"],
   ["/library", "مكتبتي", "library"],
-  ["/paper", "ورقة المواد", "paper"],
+  ["/paper", "قوائم المهام", "paper"],
   ["/rooms", "غرف المذاكرة", "rooms"],
   ["/friends", "الأصدقاء", "friends"],
   ["/leaderboard", "المتصدرون", "trophy"],

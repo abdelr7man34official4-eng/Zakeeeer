@@ -12,7 +12,7 @@
 .stat strong { display: block; font-family: var(--font-display); font-size: 2rem; }
 .stack { display: grid; gap: 1.1rem; }
 .split { display: grid; gap: 1.1rem; grid-template-columns: 1.4fr 1fr; align-items: start; }
-.avatar { --a: var(--sage); display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(160deg, var(--a), color-mix(in srgb, var(--a) 80%, #000)); color: #fff; font-weight: 600; font-size: 1.15rem; text-decoration: none; flex: none; overflow: hidden; box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 0 0 2px var(--glass-line), 0 6px 14px -6px rgba(40,62,92,.4); }
+.avatar { --a: var(--sage); display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--a); color: #fff; font-weight: 600; font-size: 1.15rem; text-decoration: none; flex: none; overflow: hidden; box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 0 0 2px var(--glass-line), 0 6px 14px -6px rgba(40,62,92,.4); }
 .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .avatar-lg { width: 92px; height: 92px; font-size: 2.3rem; }
 .avatar[data-color="sage"] { --a: #4f7d68; } .avatar[data-color="ocean"] { --a: #2c6d8f; }
@@ -40,7 +40,7 @@
 .mission[data-color="sage"] { --a: #4f7d68; } .mission[data-color="ocean"] { --a: #2c6d8f; }
 .mission[data-color="sand"] { --a: #c18a45; } .mission[data-color="rose"] { --a: #a9555f; }
 .mission[data-color="plum"] { --a: #71548a; }
-.mission.is-urgent { background: linear-gradient(to left, color-mix(in srgb, var(--danger-soft) 90%, transparent), transparent 70%), var(--glass-sheen), var(--glass); }
+.mission.is-urgent { background: var(--danger-soft); border-inline-start: 4px solid var(--danger); }
 .mission.is-done h3 { text-decoration: line-through; color: var(--muted); }
 .mission .actions { gap: 1rem; }
 .mission p { white-space: pre-line; }
@@ -130,3 +130,15 @@ th, td { text-align: start; padding: .35rem; border-bottom: 1px solid var(--line
 .photo-actions { flex: 1; min-width: min(240px, 100%); }
 .photo-actions h2 { margin-bottom: .2rem; }
 input.sr-only:focus-visible + label.btn { outline: 3px solid var(--amber); outline-offset: 2px; }
+
+/* ===== الصفحة الرئيسية: خطوات بسيطة بدل بطاقات متشابهة ===== */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); max-width: 46rem; }
+.step { display: flex; gap: var(--space-4); align-items: flex-start; padding-block: var(--space-3); border-top: 1px solid var(--line); }
+.step:first-child { border-top: 0; }
+.step-n { flex: none; display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--primary); color: var(--on-primary); font-weight: 700; font-family: var(--font-display); }
+.step h3 { margin-bottom: .1rem; }
+.step p { margin: 0; max-width: 60ch; }
+.extras { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
+.extras li::before { content: "✓"; color: var(--sage); font-weight: 700; margin-inline-end: .4rem; }
+.cta { padding: var(--space-6) 0 var(--space-5); }
+.page-head p, .hero p { max-width: 60ch; }

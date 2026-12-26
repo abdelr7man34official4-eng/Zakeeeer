@@ -1,0 +1,6 @@
+/* لافتة بركة الكوي في الصفحة الرئيسية */
+.koi { position: relative; height: clamp(180px, 26vw, 240px); margin-bottom: 1.4rem; border-radius: var(--radius-lg); overflow: hidden; background: #0d2350; border: 1px solid var(--line); isolation: isolate; touch-action: pan-y; }
+.koi-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.koi-text { position: absolute; inset-block-start: .9rem; inset-inline-start: .9rem; max-width: calc(100% - 1.8rem); color: #fff; text-shadow: 0 1px 8px rgba(8, 14, 40, .7); pointer-events: none; }
+.koi-text h1 { margin: 0; color: #fff; font-size: clamp(1.3rem, 3.4vw, 1.9rem); }
+.koi-text p { margin: .1rem 0 0; font-size: var(--text-sm); opacity: .95; }

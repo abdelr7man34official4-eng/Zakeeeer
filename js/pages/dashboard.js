@@ -1,14 +1,16 @@
 import { h } from "../ui/dom.js";
-import { pageHead } from "../ui/components.js";
+import { koiBanner } from "../ui/koi.js";
 import { libraryRoom } from "../ui/library-view.js";
 import { watchLibraryData } from "../core/library-data.js";
 import { byCompletion } from "../utils/library-logic.js";
 import { watchStudy } from "../core/study-data.js";
+import { watchTodos } from "../core/planner-data.js";
+import { listStats } from "./paper.js";
+import { listOf } from "../utils/planner-logic.js";
 import { sortMissions, dueLabel, todayString } from "../utils/mission-logic.js";
 import { watchSessionData } from "../core/session-data.js";
 import { sumStudy, sessionsOfDay, formatDuration } from "../utils/timer-logic.js";
 import { progressSection } from "../ui/progress-view.js";
-import { paperProgress } from "../utils/paper-logic.js";
 import { errorMessage } from "../utils/errors.js";
 
 export function dashboardPage({ state, onCleanup }) {
@@ -45,11 +47,12 @@ export function dashboardPage({ state, onCleanup }) {
   }));
 
   const paperCard = h("p", { class: "muted" }, "جارٍ التحميل…");
-  onCleanup(watchStudy(user.uid, (data) => {
+  onCleanup(watchTodos(user.uid, (data) => {
     if (data.status === "loading") return;
-    if (data.status === "error") { paperCard.textContent = "تعذر تحميل المواد."; return; }
-    const { total, done } = paperProgress(data.subjects);
-    paperCard.textContent = total ? `خلّصت ${done} من ${total} مادة.` : "اكتب موادك وعلّم عليها كل ما تخلّص مادة.";
+    if (data.status === "error") { paperCard.textContent = "تعذر تحميل القوائم."; return; }
+    const lists = listOf(data.doc.lists).map(listStats);
+    const open = lists.reduce((n, l) => n + l.total - l.done, 0);
+    paperCard.textContent = lists.length ? `${lists.length} قوائم، ومتبقي ${open} مهمة.` : "ابدأ أول قائمة مهام بضغطة على +.";
   }));
 
   const shelf = h("div", {}, h("p", { class: "muted" }, "جارٍ التحميل…"));
@@ -63,7 +66,7 @@ export function dashboardPage({ state, onCleanup }) {
   }));
 
   return h("div", {},
-    pageHead(`أهلاً، ${profile.displayName}`, "ما الذي ستنجزه اليوم؟"),
+    koiBanner(`أهلاً، ${profile.displayName}`, "ما الذي ستنجزه اليوم؟", onCleanup),
     h("div", { class: "split" },
       h("div", { class: "stack" },
         h("section", { class: "card" }, h("h2", {}, "التالي في قائمتك"), next),
@@ -72,8 +75,10 @@ export function dashboardPage({ state, onCleanup }) {
       h("div", { class: "stack" },
         progressSection(user.uid, onCleanup),
         h("section", { class: "card" }, h("h2", {}, "هدفك اليومي"), today),
-        h("section", { class: "card" }, h("h2", {}, "ورقة المواد"), paperCard,
-          h("a", { class: "btn btn-ghost", href: "#/paper" }, "افتح الورقة")),
+        h("section", { class: "card" }, h("h2", {}, "قوائم المهام"), paperCard,
+          h("a", { class: "btn btn-ghost", href: "#/paper" }, "افتح قوائمي")),
+        h("section", { class: "card" }, h("h2", {}, "مخطط 2027"), h("p", { class: "muted" }, "عاداتك وأهدافك ويومك في مكان واحد."),
+          h("a", { class: "btn btn-ghost", href: "#/planner" }, "افتح المخطط")),
         h("section", { class: "card" }, h("h2", {}, "ملفك"),
           h("p", { class: "muted" }, profile.major ? "يمكنك تعديل ملفك في أي وقت." : "أضف جامعتك وتخصصك."),
           h("a", { class: "btn btn-ghost", href: "#/profile" }, "فتح ملفي")))));

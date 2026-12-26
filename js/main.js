@@ -10,6 +10,7 @@ import { mountPullCord } from "./ui/pull-cord.js";
 import { showSplash } from "./ui/splash.js";
 import { mountNetStatus } from "./ui/net-status.js";
 import { startOfflineSync, stopOfflineSync } from "./core/offline-sync.js";
+import { resetPlannerData } from "./core/planner-data.js";
 import "./core/install.js";
 import { watchAuth, takePendingName } from "./services/auth.service.js";
 import { ensureUserDocs, loadUserData } from "./services/user.service.js";
@@ -34,7 +35,7 @@ let cleanups = [];
 let renderToken = 0;
 const loaded = new Map(); // مسار الصفحة -> دالة الرسم بعد تحميل الكود
 
-const framed = (route, content) => (route.access === "private" ? appShell(content, currentPath(), state.profile) : h("div", { class: "container" }, content));
+const framed = (route, content) => (route.access === "private" ? appShell(content, route.nav ?? currentPath(), state.profile) : h("div", { class: "container" }, content));
 
 const TABS = NAV.map((n) => n[0]);
 let shownPath = null;   // آخر صفحة ظهرت
@@ -76,7 +77,7 @@ async function render() {
     if (token !== renderToken) return; // تغيرت الصفحة أثناء التحميل
   }
   const view = loaded.get(path)({ state, path, onCleanup: (fn) => cleanups.push(fn) });
-  root.replaceChildren(route.access === "private" ? appShell(view, path, state.profile) : view);
+  root.replaceChildren(route.access === "private" ? appShell(view, route.nav ?? path, state.profile) : view);
   playSlide(root, leaving);
   leaving = null;
   shownPath = path;
@@ -97,6 +98,7 @@ async function startAuth() {
         resetSocialData();
         resetStudyData();
         resetSessionData();
+        resetPlannerData();
         setState({ status: "guest", user: null, profile: null, settings: null, error: null });
         return;
       }

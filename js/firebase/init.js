@@ -1,6 +1,6 @@
 import { firebaseConfig, isConfigured } from "../config/firebase-config.js";
 
-const VERSION = "13.3.0";
+const VERSION = "13.5.0";
 const CDN = `https://www.gstatic.com/firebasejs/${VERSION}`;
 let ready;
 

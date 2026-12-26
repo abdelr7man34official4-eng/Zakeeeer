@@ -2,13 +2,12 @@ import { h } from "../ui/dom.js";
 import { brand, bookcase } from "../ui/components.js";
 import { siteFooter } from "../ui/social.js";
 
-const FEATURES = [
-  ["مهامك بترتيبك", "أضف محاضراتك ومواعيدها ورتّب أولوياتك.", null],
-  ["جلسات تركيز", "مؤقت يسجل وقت مذاكرتك الفعلي واستراحاتك.", null],
-  ["مكتبة تكبر معك", "كل محاضرة تنهيها تصبح كتاباً على رفّك.", null],
-  ["مذاكرة مع زملائك", "غرف بكود دعوة ومؤقت مشترك ورسائل.", null],
-  ["أصدقاء وتحديات", "زر مكتبات أصدقائك وتنافسوا في ترتيب الأسبوع.", null],
+const STEPS = [
+  ["أضف محاضراتك", "اكتب مواد الترم ومحاضراتها ومواعيدها."],
+  ["ذاكر بالمؤقت", "ابدأ جلسة وسيسجل ذاكر وقت مذاكرتك الفعلي، حتى بدون إنترنت."],
+  ["شاهد مكتبتك تكبر", "كل محاضرة تنهيها تصبح كتاباً على رفّك."],
 ];
+const EXTRAS = ["غرف مذاكرة مع زملائك بكود دعوة", "أصدقاء وترتيب أسبوعي", "إحصائيات تُظهر التزامك يوماً بيوم"];
 
 export function landingPage({ state }) {
   const signedIn = state.status === "ready";
@@ -25,8 +24,13 @@ export function landingPage({ state }) {
           h("div", { class: "actions" },
             h("a", { class: "btn btn-primary", href: signedIn ? "#/dashboard" : "#/register" }, signedIn ? "اذهب إلى لوحتي" : "ابدأ مكتبتك"))),
         bookcase({ books: 13, shelves: 2, locked: 1, animate: true, label: "رسم توضيحي لمكتبة تمتلئ بالكتب" })),
-      h("section", { class: "section" }, h("h2", {}, "ما الذي نبنيه"),
-        h("div", { class: "grid" }, FEATURES.map(([title, text, phase]) =>
-          h("article", { class: "card" }, h("h3", {}, title), h("p", { class: "muted" }, text), h("span", { class: "badge" }, phase ? `قريباً · ${phase}` : "متاح الآن")))))),
+      h("section", { class: "section" }, h("h2", {}, "كيف يعمل"),
+        h("ol", { class: "steps" }, STEPS.map(([title, text], i) =>
+          h("li", { class: "step" }, h("span", { class: "step-n", "aria-hidden": "true" }, String(i + 1)), h("div", {}, h("h3", {}, title), h("p", { class: "muted" }, text)))))),
+      h("section", { class: "section" }, h("h2", {}, "ومعها"),
+        h("ul", { class: "extras" }, EXTRAS.map((t) => h("li", {}, t)))),
+      !signedIn && h("section", { class: "section cta" }, h("h2", {}, "جاهز تبدأ؟"),
+        h("p", { class: "muted" }, "حساب مجاني، يأخذ أقل من دقيقة."),
+        h("a", { class: "btn btn-primary", href: "#/register" }, "ابدأ مكتبتك"))),
     h("div", { class: "container" }, siteFooter()));
 }

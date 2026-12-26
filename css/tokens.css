@@ -2,14 +2,13 @@
   --bg: #f7f2e7;
   --bg-2: #eef0e6;
   --surface: #fffdf7;
-  --glass: rgba(255, 253, 247, .60);
-  --glass-strong: rgba(255, 253, 247, .82);
-  --glass-line: rgba(255, 255, 255, .72);
-  --glass-sheen: linear-gradient(150deg, rgba(255, 255, 255, .62), rgba(255, 255, 255, .08) 42%, rgba(255, 255, 255, .26));
-  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -1px 0 rgba(255, 255, 255, .25);
-  --orb-1: rgba(111, 164, 214, .32);
-  --orb-2: rgba(120, 178, 148, .28);
-  --orb-3: rgba(232, 188, 120, .28);
+  /* أسماء قديمة (glass) ما زالت مستخدمة في أماكن، لكنها الآن أسطح مسطحة بلا شفافية ولا تمويه */
+  --glass: var(--surface);
+  --glass-strong: var(--surface);
+  --glass-line: var(--line);
+  --glass-sheen: linear-gradient(transparent, transparent);
+  --glass-inset: 0 0 0 transparent;
+  --orb-1: transparent; --orb-2: transparent; --orb-3: transparent;
   --line: #e2dac8;
   --text: #1f3046;
   --muted: #4b596b;
@@ -23,11 +22,17 @@
   --danger-soft: #f6e0dc;
   --wood: #b58a64;
   --wood-dark: #8d6846;
-  --shadow: 0 22px 44px -18px rgba(40, 62, 92, .28), 0 3px 8px rgba(40, 62, 92, .06);
-  --blur: 22px;
+  --shadow-sm: 0 1px 2px rgba(31, 48, 70, .06);
+  --shadow: 0 1px 2px rgba(31, 48, 70, .06), 0 8px 20px -12px rgba(31, 48, 70, .22);
+  --blur: 0px;
   --ease: cubic-bezier(.22, 1, .36, 1);
-  --radius: 28px;
-  --radius-sm: 16px;
+  --dur: .18s;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --radius-lg: 20px;
+  /* سلّم المسافات والخط: استخدمها بدل الأرقام الحرة */
+  --space-1: .25rem; --space-2: .5rem; --space-3: .75rem; --space-4: 1rem; --space-5: 1.5rem; --space-6: 2rem; --space-7: 3rem;
+  --text-sm: .875rem; --text-base: 1rem; --text-lg: 1.2rem; --text-xl: 1.55rem; --text-2xl: clamp(1.7rem, 4vw, 2.2rem);
   --font: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
   --font-display: "Reem Kufi", var(--font);
   color-scheme: light;
@@ -36,14 +41,6 @@
   --bg: #121b27;
   --bg-2: #172430;
   --surface: #1b2736;
-  --glass: rgba(34, 49, 68, .58);
-  --glass-strong: rgba(30, 43, 60, .86);
-  --glass-line: rgba(255, 255, 255, .14);
-  --glass-sheen: linear-gradient(150deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .02) 42%, rgba(255, 255, 255, .06));
-  --glass-inset: inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 -1px 0 rgba(255, 255, 255, .04);
-  --orb-1: rgba(70, 120, 190, .34);
-  --orb-2: rgba(70, 140, 110, .26);
-  --orb-3: rgba(190, 130, 60, .18);
   --line: #314155;
   --text: #edf0ea;
   --muted: #a9b5c3;
@@ -57,6 +54,7 @@
   --danger-soft: #46292b;
   --wood: #7d5d45;
   --wood-dark: #5a4231;
-  --shadow: 0 24px 48px -16px rgba(0, 0, 0, .55), 0 3px 8px rgba(0, 0, 0, .2);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .3);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 24px -14px rgba(0, 0, 0, .6);
   color-scheme: dark;
 }

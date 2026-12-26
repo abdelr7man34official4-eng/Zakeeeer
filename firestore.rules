@@ -608,6 +608,25 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // ===== المخطط السنوي وقوائم المهام (خاصة بصاحبها فقط) =====
+    // مستند لكل سنة (planner/2027) + مستند قوائم المهام (planner/todos). كل بيانات الطالب في خرائط داخل المستند،
+    // والسيرفر يقيّد: صاحب الحساب فقط، أسماء المستندات المعروفة فقط، مفاتيح معروفة فقط، وكلها خرائط.
+    function plannerMaps(d) {
+      return d.keys().hasOnly(['habits', 'days', 'goals', 'books', 'notes', 'trips', 'lists', 'settings'])
+        && (!('habits' in d) || d.habits is map) && (!('days' in d) || d.days is map)
+        && (!('goals' in d) || d.goals is map) && (!('books' in d) || d.books is map)
+        && (!('notes' in d) || d.notes is map) && (!('trips' in d) || d.trips is map)
+        && (!('lists' in d) || d.lists is map) && (!('settings' in d) || d.settings is map);
+    }
+
+    match /users/{uid}/planner/{docId} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && docId.matches('^(20[2-9][0-9]|todos)$')
+        && plannerMaps(request.resource.data);
+      allow delete: if isOwner(uid);
+    }
+
     // أي شيء آخر مرفوض حتى نضيف قواعده في مرحلته
     match /{document=**} {
       allow read, write: if false;
