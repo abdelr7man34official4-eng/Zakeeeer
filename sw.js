@@ -2,7 +2,7 @@
 // - عند أول تثبيت نحفظ كل ملفات الموقع + مكتبة Firebase + الخطوط على الجهاز.
 // - عند الفتح: نجرّب الشبكة أولاً (فتظهر التحديثات فور نشرها)، وإن انقطعت أو تأخرت نستخدم النسخة المحفوظة.
 // - مهم: عند إضافة ملف جديد للمشروع ضعه في قائمة LOCAL، وغيّر رقم CACHE (v3، v4…) مع كل نشر كبير.
-const CACHE = "zakker-v5";
+const CACHE = "zakker-v6";
 const FIREBASE_VERSION = "13.5.0"; // لازم يطابق VERSION في js/firebase/init.js
 const FIREBASE_BASE = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/`;
 const FIREBASE_ENTRY = ["firebase-app.js", "firebase-auth.js", "firebase-firestore.js"];
