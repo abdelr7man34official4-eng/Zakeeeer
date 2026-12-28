@@ -2,7 +2,7 @@
 // - عند أول تثبيت نحفظ كل ملفات الموقع + مكتبة Firebase + الخطوط على الجهاز.
 // - عند الفتح: نجرّب الشبكة أولاً (فتظهر التحديثات فور نشرها)، وإن انقطعت أو تأخرت نستخدم النسخة المحفوظة.
 // - مهم: عند إضافة ملف جديد للمشروع ضعه في قائمة LOCAL، وغيّر رقم CACHE (v3، v4…) مع كل نشر كبير.
-const CACHE = "zakker-v6";
+const CACHE = "zakker-v7";
 const FIREBASE_VERSION = "13.5.0"; // لازم يطابق VERSION في js/firebase/init.js
 const FIREBASE_BASE = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/`;
 const FIREBASE_ENTRY = ["firebase-app.js", "firebase-auth.js", "firebase-firestore.js"];
@@ -34,6 +34,7 @@ const LOCAL = [
   "css/layout.css",
   "css/logo.css",
   "css/mobile.css",
+  "css/notes.css",
   "css/pages.css",
   "css/paper.css",
   "css/planner.css",
@@ -47,6 +48,7 @@ const LOCAL = [
   "js/core/library-data.js",
   "js/core/live-store.js",
   "js/core/local-timer.js",
+  "js/core/notes-data.js",
   "js/core/offline-sync.js",
   "js/core/planner-data.js",
   "js/core/progress-data.js",
@@ -57,6 +59,9 @@ const LOCAL = [
   "js/core/theme.js",
   "js/firebase/init.js",
   "js/main.js",
+  "js/pages/ai-note.js",
+  "js/pages/ai-quiz.js",
+  "js/pages/ai.js",
   "js/pages/auth.js",
   "js/pages/dashboard.js",
   "js/pages/friend.js",
@@ -84,11 +89,13 @@ const LOCAL = [
   "js/pages/stats.js",
   "js/pages/study.js",
   "js/routes.js",
+  "js/services/ai.service.js",
   "js/services/auth.service.js",
   "js/services/challenges.service.js",
   "js/services/friends.service.js",
   "js/services/library.service.js",
   "js/services/missions.service.js",
+  "js/services/notes.service.js",
   "js/services/photo.service.js",
   "js/services/planner.service.js",
   "js/services/progress.service.js",
@@ -105,6 +112,7 @@ const LOCAL = [
   "js/ui/library-view.js",
   "js/ui/logo.js",
   "js/ui/net-status.js",
+  "js/ui/note-view.js",
   "js/ui/people.js",
   "js/ui/planner/art.js",
   "js/ui/planner/kit.js",
@@ -118,7 +126,9 @@ const LOCAL = [
   "js/ui/toast.js",
   "js/ui/transition.js",
   "js/ui/write.js",
+  "js/utils/ai-logic.js",
   "js/utils/errors.js",
+  "js/utils/files.js",
   "js/utils/library-logic.js",
   "js/utils/mission-logic.js",
   "js/utils/net.js",

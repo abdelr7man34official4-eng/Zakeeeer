@@ -1,0 +1,14 @@
+{
+  // إعداد نشر «ذاكر» على Cloudflare: الموقع كما هو + Worker صغير للذكاء الاصطناعي على المسار /api/*
+  "name": "zaker",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  // Workers AI: مجاني ضمن حد يومي. لو أضفت سرّ ANTHROPIC_API_KEY يُستخدم Claude بدلاً منه (جودة أعلى، بالدفع حسب الاستخدام)
+  "ai": { "binding": "AI" },
+  "observability": { "enabled": true }
+}

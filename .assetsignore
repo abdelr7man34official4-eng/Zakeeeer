@@ -12,3 +12,7 @@ firestore.rules
 *.log
 .env
 serviceAccount*.json
+worker
+wrangler.jsonc
+js/vendor/pdfjs/LICENSE
+js/vendor/pdfjs/README.txt

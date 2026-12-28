@@ -11,6 +11,7 @@ import { showSplash } from "./ui/splash.js";
 import { mountNetStatus } from "./ui/net-status.js";
 import { startOfflineSync, stopOfflineSync } from "./core/offline-sync.js";
 import { resetPlannerData } from "./core/planner-data.js";
+import { resetNotes } from "./core/notes-data.js";
 import "./core/install.js";
 import { watchAuth, takePendingName } from "./services/auth.service.js";
 import { ensureUserDocs, loadUserData } from "./services/user.service.js";
@@ -99,6 +100,7 @@ async function startAuth() {
         resetStudyData();
         resetSessionData();
         resetPlannerData();
+        resetNotes();
         setState({ status: "guest", user: null, profile: null, settings: null, error: null });
         return;
       }

@@ -627,6 +627,26 @@ service cloud.firestore {
       allow delete: if isOwner(uid);
     }
 
+    // ===== مذكرات الذكاء الاصطناعي (خاصة بصاحبها): عنوان + نص المذكرة + بنك أسئلة اختياري =====
+    function noteFields(d) {
+      return d.keys().hasOnly(['title', 'md', 'quiz', 'createdAt', 'updatedAt'])
+        && isText(d.title, 1, 120) && isText(d.md, 1, 120000)
+        && (!('quiz' in d) || (d.quiz is string && d.quiz.size() <= 150000));
+    }
+
+    match /users/{uid}/notes/{noteId} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && noteFields(request.resource.data)
+        && request.resource.data.keys().hasAll(['title', 'md', 'createdAt'])
+        && request.resource.data.createdAt == request.time
+        && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt == request.time);
+      // التعديل المسموح: حفظ بنك الأسئلة فقط (النص والعنوان وتاريخ الإنشاء ثابتة)
+      allow update: if isOwner(uid) && noteFields(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['quiz', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isOwner(uid);
+    }
+
     // أي شيء آخر مرفوض حتى نضيف قواعده في مرحلته
     match /{document=**} {
       allow read, write: if false;
