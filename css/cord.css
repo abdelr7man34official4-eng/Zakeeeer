@@ -4,11 +4,12 @@
 /* حبل أبيض مضفور */
 .cord-line { width: 3px; height: calc(var(--rest, 74px) + var(--pull, 0px)); border-radius: 2px;
   background: repeating-linear-gradient(180deg, #fbf7ef 0 3px, #d6cdbb 3px 4px); box-shadow: 0 0 0 .6px rgba(60, 45, 35, .35); }
-/* مقبض رخام: الوضع الفاتح رخام أبيض مزرق، والداكن رخام أسود مخضر */
+/* مقبض رخام: الفاتح ← أسود مخضر، الداكن ← أبيض مزرق (ليكون ظاهراً دائماً) */
 .cord-bead { pointer-events: auto; position: relative; width: 30px; height: 52px; margin-top: -3px; padding: 0; border: 0; background: none; cursor: grab;
   filter: drop-shadow(0 5px 5px rgba(0, 0, 0, .3)); touch-action: none; -webkit-tap-highlight-color: transparent; }
 .cord-bead .marble { display: block; width: 100%; height: 100%; }
-:root:not([data-theme="dark"]) .cord-bead .marble-dark, :root[data-theme="dark"] .cord-bead .marble-light { display: none; }
+/* الوضع الفاتح: رخام أسود مخضر يظهر على الخلفية الفاتحة. الوضع الداكن: رخام أبيض مزرق يظهر على الخلفية الداكنة */
+:root:not([data-theme="dark"]) .cord-bead .marble-light, :root[data-theme="dark"] .cord-bead .marble-dark { display: none; }
 .cord.is-held .cord-bead { cursor: grabbing; }
 .cord-bead::after { content: ""; position: absolute; inset: -12px; } /* منطقة لمس أكبر */
 .cord-bead:focus-visible { outline: 3px solid var(--focus, #2f6fdb); outline-offset: 3px; }

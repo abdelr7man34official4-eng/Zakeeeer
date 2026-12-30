@@ -12,7 +12,7 @@ const NOTE_SYNTAX = `صيغة الإخراج (ماركداون مبسّط فقط
 - **غامق** للمصطلحات المهمة، و ==تظليل== للمعلومة التي تُحفظ (استخدمه بحساب)
 - مربعات ملحوظات في سطر مستقل تبدأ بـ "> 💡 " للنصيحة أو "> ⚠️ " للتحذير أو "> 📌 " لما يجب تذكره
 - استخدم الأسهم (→) لتلخيص العلاقات والسلاسل، وأمثلة حفظ مختصرة إن لزم
-- لا مقدمة ولا خاتمة ولا اعتذار: أخرج المذكرة فقط`;
+- لا مقدمة ولا خاتمة ولا اعتذار: أخرج المذكرة فقط (وعلامة الجداول عندما يُطلب ذلك)`;
 
 export const TASKS = {
   extract: (p) => ({
@@ -23,14 +23,19 @@ export const TASKS = {
   }),
 
   summarize: (p) => ({
-    maxTokens: 7000,
+    maxTokens: 4500,
     system: `أنت معدّ مذكرات مذاكرة محترف لطلاب الصيدلة والطب. تحوّل المحاضرة إلى مذكرة منظمة ومرتبة تُشبه ما يكتبه طالب متفوق بخط يده.
 القواعد:
 1) لا تترك أي معلومة: كل مفهوم وتعريف وآلية ودواء وجرعة ورقم وتصنيف وسبب وعَرَض وعلاج ومثال في النص يجب أن يظهر في المذكرة. اختصر الصياغة لا المحتوى.
 2) رتّب الأفكار تحت عناوين منطقية بنفس تسلسل المحاضرة، واجعل كل نقطة قصيرة وواضحة.
 3) لا تخترع معلومة غير موجودة في النص. إن كان جزء غير واضح اكتب "(غير واضح في الأصل)".
 4) ${LANG[p.lang] ?? LANG.mix}
-${p.part ? `5) هذا الجزء ${p.part.i} من ${p.part.n} من المحاضرة. ${p.part.i > 1 ? "لا تضع عنواناً رئيسياً # ولا تكرر المقدمة، ابدأ مباشرة بالأقسام ##." : "ابدأ بعنوان رئيسي #."} لا تضف جدول مراجعة في النهاية (سيُضاف لاحقاً).` : "5) لا تضف جدول مراجعة في النهاية (سيُضاف لاحقاً)."}
+${p.part ? `5) هذا الجزء ${p.part.i} من ${p.part.n} من المحاضرة وقد يبدأ أو ينتهي في منتصف موضوع، فلخّص ما فيه فقط. ${p.part.i > 1 ? "لا تضع عنواناً رئيسياً # ولا تكرر المقدمة، ابدأ مباشرة بالأقسام ##." : "ابدأ بعنوان رئيسي #."}` : "5) ابدأ بعنوان رئيسي #."}
+6) في آخر ردك، بعد المذكرة، اكتب سطراً وحده بالضبط: ${"@@TABLES@@"} ثم 1 إلى 3 جداول مراجعة سريعة لهذا الجزء (مقارنات، تصنيفات، جرعات وآثار جانبية، أعراض وعلاج…) كل جدول يسبقه عنوان "### " وصيغته:
+| العمود 1 | العمود 2 |
+|---|---|
+| ... | ... |
+الخلايا قصيرة، ولا تضف في الجداول معلومة غير موجودة في النص.
 ${NOTE_SYNTAX}`,
     text: `${p.title ? `عنوان المحاضرة: ${p.title}\n\n` : ""}نص المحاضرة:\n\n${p.text}`,
   }),
@@ -50,7 +55,7 @@ ${LANG[p.lang] ?? LANG.mix}
   quiz: (p) => {
     const total = p.mcq + p.written;
     return {
-      maxTokens: 6500,
+      maxTokens: 5000,
       json: true,
       system: `أنت واضع امتحانات لطلاب الصيدلة والطب. ضع ${total} سؤالاً من المذكرة المعطاة فقط (لا من خارجها): ${p.mcq} سؤال اختيار من متعدد (mcq) و${p.written} سؤال كتابي (written).
 ${LANG[p.lang] ?? LANG.mix}
@@ -61,7 +66,9 @@ ${LANG[p.lang] ?? LANG.mix}
 - mcq: أربعة اختيارات، واحد صحيح فقط، والباقي مضللات معقولة (لا "كل ما سبق" ولا "لا شيء مما سبق")، و answer رقم الصحيح (من 0 إلى 3).
 - written: سؤال يُجاب في 2 إلى 4 أسطر، و points من 2 إلى 5 نقاط أساسية يجب أن تحتويها الإجابة، و model إجابة نموذجية.
 - explain: 2 إلى 4 جمل تشرح لماذا الإجابة الصحيحة صحيحة بالرجوع لما ورد في المحاضرة، ولماذا الاختيار الخاطئ الأكثر شيوعاً خاطئ.
-- نوّع الأسئلة (تعريف، آلية، مقارنة، تطبيق على حالة، أرقام وجرعات) وغطِّ أجزاء المحاضرة المختلفة. لا تكرر الأسئلة التالية: ${JSON.stringify(p.avoid)}`,
+- نوّع الأسئلة (تعريف، آلية، مقارنة، تطبيق على حالة، أرقام وجرعات).
+${p.focus ? `- قسّم المذكرة ذهنياً إلى ${p.focus.n} أجزاء متساوية تقريباً، واستخرج أسئلة هذه الدفعة من الجزء رقم ${p.focus.i} فقط (حتى لا تتكرر الأسئلة مع الدفعات الأخرى).` : "- غطِّ أجزاء المحاضرة المختلفة."}
+- لا تكرر الأسئلة التالية: ${JSON.stringify(p.avoid)}`,
       text: `المذكرة:\n\n${p.md}`,
     };
   },
@@ -81,7 +88,7 @@ export function buildTask(body) {
       return TASKS.extract({ images });
     }
     case "summarize": {
-      const text = clip(body.text, 30000).trim();
+      const text = clip(body.text, 16000).trim();
       if (text.length < 20) throw bad("text");
       const part = body.part && Number.isInteger(body.part.i) && Number.isInteger(body.part.n) && body.part.i >= 1 && body.part.n <= 12 && body.part.i <= body.part.n && body.part.n > 1 ? { i: body.part.i, n: body.part.n } : null;
       return TASKS.summarize({ text, title: clip(body.title, 120), lang, part });
@@ -94,9 +101,10 @@ export function buildTask(body) {
     case "quiz": {
       const md = clip(body.md, 70000).trim();
       const mcq = Math.max(0, Math.min(10, Math.floor(Number(body.mcq) || 0))), written = Math.max(0, Math.min(10, Math.floor(Number(body.written) || 0)));
+      const focus = body.focus && Number.isInteger(body.focus.i) && Number.isInteger(body.focus.n) && body.focus.n > 1 && body.focus.n <= 12 && body.focus.i >= 1 && body.focus.i <= body.focus.n ? { i: body.focus.i, n: body.focus.n } : null;
       if (md.length < 50 || mcq + written < 1 || mcq + written > 10) throw bad("quiz");
       const avoid = (Array.isArray(body.avoid) ? body.avoid : []).slice(0, 60).map((s) => clip(s, 90));
-      return TASKS.quiz({ md, mcq, written, avoid, lang });
+      return TASKS.quiz({ md, mcq, written, avoid, lang, focus });
     }
     default: throw bad("task");
   }

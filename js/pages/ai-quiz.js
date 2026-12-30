@@ -4,11 +4,15 @@ import { confirmDialog } from "../ui/dialog.js";
 import { toast } from "../ui/toast.js";
 import { loadingBox } from "../ui/skeleton.js";
 import { watchNotes, retryNotes } from "../core/notes-data.js";
+import { getJob, startJob, subscribeJob, clearJob, cancelJob } from "../core/jobs.js";
 import { saveQuiz, parseQuiz } from "../services/notes.service.js";
 import { generateQuestions, aiMessage } from "../services/ai.service.js";
 import { currentParam } from "../core/router.js";
 import { errorMessage } from "../utils/errors.js";
 import { LIMITS, splitKinds, pickFromBank, prepareExam, examResult, gradeQuestion, defaultMinutes, formatClock } from "../utils/ai-logic.js";
+
+// حالة الامتحان تُحفظ خارج الصفحة: لو أعاد التطبيق رسم الصفحة لأي سبب لا تضيع إجاباتك
+const memory = new Map();
 
 const KINDS = [["mcq", "اختيار من متعدد"], ["written", "كتابي"], ["mixed", "الاتنين"]];
 const LETTERS = ["أ", "ب", "ج", "د", "هـ", "و"];
@@ -17,15 +21,25 @@ export function aiQuizPage({ state, onCleanup }) {
   const uid = state.user.uid, id = currentParam("id");
   const root = h("div", { class: "ai-quiz" }, loadingBox("جارٍ فتح الأسئلة…"));
   let note = null, loaded = false;
-  let cfg = { kind: "mcq", count: 10, timed: false, minutes: null };
-  let phase = "setup";           // setup | generating | exam | results
-  let exam = null, answers = [], idx = 0, startedAt = 0, deadline = 0, finishedAt = 0, filter = "all";
-  let abort = null, ticker = null, clockEl = null, err = "";
+  const saved = memory.get(id) ?? {};
+  let cfg = saved.cfg ?? { kind: "mcq", count: 10, timed: false, minutes: null };
+  let phase = saved.phase ?? "setup";           // setup | generating | exam | results
+  let exam = saved.exam ?? null, answers = saved.answers ?? [], idx = saved.idx ?? 0, startedAt = saved.startedAt ?? 0, deadline = saved.deadline ?? 0, finishedAt = saved.finishedAt ?? 0, filter = saved.filter ?? "all";
+  let detach = null, ticker = null, clockEl = null, err = "";
+  const JOB = `quiz:${id}`;
+  const persist = () => memory.set(id, { cfg, phase, exam, answers, idx, startedAt, deadline, finishedAt, filter });
 
   const busyInput = () => root.contains(document.activeElement) && ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName);
   const minutes = () => cfg.minutes ?? defaultMinutes(splitKinds(cfg.kind, cfg.count).mcq, splitKinds(cfg.kind, cfg.count).written);
 
-  onCleanup(() => { abort?.abort(); clearInterval(ticker); });
+  onCleanup(() => { detach?.(); clearInterval(ticker); });
+  const pending = getJob(JOB);
+  if (pending) {
+    if (pending.status === "running") { phase = "generating"; queueMicrotask(() => track(pending)); }
+    else { clearJob(JOB); if (pending.status === "done") queueMicrotask(() => finishGeneration(pending.result)); else if (pending.error?.code !== "ai/aborted") { phase = "setup"; err = aiMessage(pending.error); } }
+  } else if (phase === "generating") phase = "setup";
+  if (phase === "exam" && deadline && Date.now() >= deadline) { phase = "results"; finishedAt = finishedAt || deadline; }
+
   onCleanup(watchNotes(uid, (data) => {
     if (data.status === "loading") return;
     if (data.status === "error") { fill(root, h("p", { class: "notice notice-danger" }, errorMessage(data.error)), h("button", { class: "btn btn-primary", type: "button", onClick: () => retryNotes(uid) }, "إعادة المحاولة")); return; }
@@ -37,6 +51,7 @@ export function aiQuizPage({ state, onCleanup }) {
   function draw() {
     const y = window.scrollY, same = root.dataset.phase === phase;
     root.dataset.phase = phase;
+    persist();
     paint();
     if (same) window.scrollTo(0, y);
   }
@@ -80,33 +95,47 @@ export function aiQuizPage({ state, onCleanup }) {
   }
 
   // ---------------- التوليد ----------------
-  let prog = { label: "", i: 0, n: 1, done: 0 };
   function generatingView() {
+    const p = getJob(JOB)?.progress ?? { label: "بنبدأ…", i: 0, n: 1 };
     return [h("section", { class: "card ai-card", role: "status", "aria-live": "polite" },
-      h("h2", {}, "بنجهّز أسئلتك…"), h("p", { class: "muted" }, prog.label), h("div", { class: "pl-bar", "aria-hidden": "true" }, h("i", { style: `width:${Math.round((prog.i / Math.max(1, prog.n)) * 100)}%` })),
-      h("button", { class: "btn btn-ghost", type: "button", onClick: () => abort?.abort() }, "إلغاء"))];
+      h("h2", {}, "بنجهّز أسئلتك…"), h("p", { class: "muted" }, `${p.label} (الدفعات بتتولّد بالتوازي عشان تخلص أسرع)`),
+      h("div", { class: "pl-bar", "aria-hidden": "true" }, h("i", { style: `width:${Math.max(6, Math.round((p.i / Math.max(1, p.n)) * 100))}%` })),
+      h("button", { class: "btn btn-ghost", type: "button", onClick: () => cancelJob(JOB) }, "إلغاء"))];
   }
 
-  async function start() {
-    err = "";
+  function track(job) {
+    detach?.();
+    detach = subscribeJob(job, (j) => {
+      if (j.status === "running") { if (phase === "generating") draw(); return; }
+      detach?.(); detach = null; clearJob(JOB);
+      if (j.status === "done") { finishGeneration(j.result); return; }
+      phase = "setup"; err = j.error?.code === "ai/aborted" ? "" : aiMessage(j.error); draw();
+    });
+  }
+
+  function finishGeneration(bank) {
     const need = splitKinds(cfg.kind, cfg.count);
-    let bank = parseQuiz(note);
-    let { picked, missing } = pickFromBank(bank, need.mcq, need.written);
-    if (missing.mcq + missing.written > 0) {
-      phase = "generating"; abort = new AbortController(); prog = { label: "بنبدأ…", i: 0, n: 1, done: 0 }; draw();
-      try {
-        const made = await generateQuestions({ md: note.md, need: missing, existing: bank }, { signal: abort.signal, onStep: (s) => { prog = s; if (phase === "generating") draw(); } });
-        bank = [...bank, ...made];
-        saveQuiz(uid, id, bank).catch((e) => console.error(e));          // الحفظ لا يعطّل بدء الامتحان
-        ({ picked, missing } = pickFromBank(bank, need.mcq, need.written));
-      } catch (e) {
-        phase = "setup"; err = e.code === "ai/aborted" ? "" : aiMessage(e); draw(); return;
-      }
-    }
+    const { picked, missing } = pickFromBank(bank, need.mcq, need.written);
     const chosen = [...picked.mcq, ...picked.written];
     if (!chosen.length) { phase = "setup"; err = "تعذّر تجهيز أسئلة كفاية. جرّب عدداً أقل."; draw(); return; }
     if (missing.mcq + missing.written > 0) toast(`جهّزنا ${chosen.length} سؤال (أقل من المطلوب).`);
     begin(chosen);
+  }
+
+  function start() {
+    err = "";
+    const need = splitKinds(cfg.kind, cfg.count);
+    const bank = parseQuiz(note);
+    const { picked, missing } = pickFromBank(bank, need.mcq, need.written);
+    if (missing.mcq + missing.written === 0) { begin([...picked.mcq, ...picked.written]); return; }
+    phase = "generating";
+    const job = startJob(JOB, async ({ signal, report }) => {
+      const made = await generateQuestions({ md: note.md, need: missing, existing: bank }, { signal, onStep: report });
+      const all = [...bank, ...made];
+      try { await saveQuiz(uid, id, all); } catch (e) { console.error(e); }       // لا يعطّل بدء الامتحان
+      return all;
+    });
+    track(job); draw();
   }
 
   function begin(questions) {
@@ -117,8 +146,8 @@ export function aiQuizPage({ state, onCleanup }) {
   }
 
   // ---------------- الامتحان ----------------
-  const practice = () => !cfg.timed;
-  const answered = (i) => (exam[i].type === "mcq" ? answers[i]?.choice != null : answers[i]?.submitted === true || (answers[i]?.text ?? "").trim().length > 0);
+  function practice() { return !cfg.timed; }
+  function answered(i) { return exam[i].type === "mcq" ? answers[i]?.choice != null : answers[i]?.submitted === true || (answers[i]?.text ?? "").trim().length > 0; }
 
   function tick() {
     if (!clockEl) return;
@@ -214,7 +243,7 @@ export function aiQuizPage({ state, onCleanup }) {
         needReview && h("p", { class: "muted small" }, "الأسئلة الكتابية: علّم النقاط اللي غطّتها إجابتك في المراجعة تحت، والنتيجة بتتحدّث."),
         h("div", { class: "actions" },
           h("button", { class: "btn btn-primary", type: "button", onClick: () => { begin(exam.map((q) => q)); } }, "أعد نفس الأسئلة"),
-          h("button", { class: "btn btn-ghost", type: "button", onClick: () => { phase = "setup"; err = ""; draw(); } }, "اختبار جديد"),
+          h("button", { class: "btn btn-ghost", type: "button", onClick: () => { phase = "setup"; err = ""; exam = null; answers = []; draw(); } }, "اختبار جديد"),
           h("a", { class: "btn btn-ghost", href: `#/ai/note?id=${id}` }, "ارجع للمذكرة"))),
       h("div", { class: "tabs q-filter" }, tab("all", "الكل"), tab("wrong", `الأخطاء (${r.wrong + r.skipped})`), tab("right", `الصح (${r.right})`)),
       h("div", { class: "q-review" }, list.length ? list.map(({ i }) => questionCard(i, { review: true })) : h("p", { class: "pl-empty" }, "مفيش أسئلة هنا.")),

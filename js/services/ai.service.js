@@ -1,6 +1,6 @@
 // الاتصال بخادم الذكاء الاصطناعي (/api/ai) وتشغيل خطوات التلخيص وتوليد الأسئلة.
 import { getFirebase } from "../firebase/init.js";
-import { LIMITS, splitText, chunk, planBatches, splitKinds, parseJsonArray, normalizeQuestions, noteTitle } from "../utils/ai-logic.js";
+import { LIMITS, planBatches, splitKinds, parseJsonArray, normalizeQuestions, noteTitle, buildUnits, runPool, splitTables } from "../utils/ai-logic.js";
 
 export const AI_ENDPOINT = "/api/ai";
 
@@ -53,72 +53,93 @@ async function withRetry(fn, tries = 2) {
   throw last;
 }
 
-const stripFences = (s) => s.replace(/^\s*```(?:markdown|md)?\s*\n/i, "").replace(/\n```\s*$/i, "").trim();
-
 /**
- * المحاضرة → مذكرة. input: {title, text, images:[dataURL], lang}
- * onStep({step, label, i, n, chars}) يُستدعى لعرض التقدم. يرجع {title, md}
+ * المحاضرة → مذكرة، بالتوازي: تُقسَّم لأجزاء قصيرة (نص أو مجموعات صور) وتُلخَّص 3 أجزاء في نفس الوقت،
+ * وكل جزء يرجع مذكرته وجداوله، فتُجمع الجداول في نهاية المذكرة.
+ * input: {title, text(مُلصق), pieces:[{text}|{image}], lang}
+ * onStep({label, pct, chars}) لعرض التقدم. يرجع {title, md}
  */
 export async function summarizeLecture(input, { onStep, signal } = {}) {
   const lang = input.lang || "mix";
-  const images = input.images ?? [];
-  let text = (input.text ?? "").trim();
-  const step = (s) => onStep?.(s);
+  const units = buildUnits(input.text, input.pieces ?? []);
+  if (!units.length || (!units.some((u) => u.kind === "images") && units.reduce((n, u) => n + u.text.length, 0) < 20)) throw fail("short");
+  const n = units.length;
+  const done = new Array(n).fill(0);                 // تقدم كل وحدة من 0 إلى 1
+  const chars = new Array(n).fill(0);
+  const report = (label) => onStep?.({ label, pct: Math.round((done.reduce((a, b) => a + b, 0) / n) * 100), chars: chars.reduce((a, b) => a + b, 0) });
+  const mark = (i, frac, c) => { done[i] = Math.max(done[i], frac); if (c) chars[i] = c; };
 
-  const groups = chunk(images, LIMITS.imagesPerCall);
-  const pieces = [];
-  for (let g = 0; g < groups.length; g++) {
-    step({ step: "extract", label: `قراءة الصفحات (${g + 1} من ${groups.length})`, i: g, n: groups.length });
-    pieces.push(await withRetry(() => callAI({ task: "extract", images: groups[g], lang }, { signal, onText: (t) => step({ step: "extract", label: `قراءة الصفحات (${g + 1} من ${groups.length})`, chars: t.length, i: g, n: groups.length }) })));
-  }
-  text = [text, ...pieces].filter(Boolean).join("\n\n");
-  if (text.length < 20) throw fail("short");
-  if (text.length > LIMITS.maxText) text = text.slice(0, LIMITS.maxText);
+  const tasks = units.map((u, i) => async () => {
+    let text = u.text;
+    if (u.kind === "images") {
+      report(`قراءة صفحات الصور (${i + 1} من ${n})`);
+      text = await withRetry(() => callAI({ task: "extract", images: u.images, lang }, { signal, onText: (t) => { mark(i, Math.min(0.45, t.length / 9000), 0); report(`قراءة صفحات الصور (${i + 1} من ${n})`); } }));
+      if ((text ?? "").trim().length < 20) { done[i] = 1; return { notes: "", tables: "" }; }
+    }
+    const label = n > 1 ? `تلخيص الجزء ${i + 1} من ${n}` : "كتابة المذكرة";
+    report(label);
+    const body = { task: "summarize", text, title: input.title, lang, part: n > 1 ? { i: i + 1, n } : undefined };
+    const reply = await withRetry(() => callAI(body, { signal, onText: (t) => { mark(i, (u.kind === "images" ? 0.45 : 0) + Math.min(u.kind === "images" ? 0.5 : 0.95, t.length / 9000), t.length); report(label); } }));
+    done[i] = 1; report(label);
+    return splitTables(reply);
+  });
+  const results = await runPool(tasks, LIMITS.parallel);
 
-  const parts = splitText(text, LIMITS.partChars);
-  const mds = [];
-  for (let p = 0; p < parts.length; p++) {
-    const label = parts.length > 1 ? `تلخيص الجزء ${p + 1} من ${parts.length}` : "كتابة المذكرة";
-    step({ step: "summarize", label, i: p, n: parts.length });
-    const body = { task: "summarize", text: parts[p], title: input.title, lang, part: parts.length > 1 ? { i: p + 1, n: parts.length } : undefined };
-    mds.push(stripFences(await withRetry(() => callAI(body, { signal, onText: (t) => step({ step: "summarize", label, chars: t.length, i: p, n: parts.length }) }))));
+  let notes = results.map((r) => r.notes).filter(Boolean).join("\n\n");
+  if (notes.length < 20) throw fail("short");
+  const heading = (input.title || "").trim();
+  if (!/^#\s/m.test(notes)) notes = `# ${heading || "المحاضرة"}\n\n${notes}`;
+  let tables = results.map((r) => r.tables).filter(Boolean).join("\n\n");
+  if (!tables) {                                    // لو لم ينتج النموذج جداول مع الأجزاء نطلبها دفعة واحدة
+    report("بناء جداول المراجعة");
+    try { tables = splitTables(await withRetry(() => callAI({ task: "tables", md: notes.slice(0, 70000), lang }, { signal }))).notes.replace(/^\s*##\s*📊[^\n]*\n?/m, "").trim(); }
+    catch (error) { if (error.code === "ai/aborted" || error.code === "ai/quota") throw error; }
   }
-  const notes = mds.join("\n\n");
-
-  step({ step: "tables", label: "بناء جداول المراجعة", i: 0, n: 1 });
-  let tables = "";
-  try {
-    tables = stripFences(await withRetry(() => callAI({ task: "tables", md: notes.slice(0, 70000), lang }, { signal, onText: (t) => step({ step: "tables", label: "بناء جداول المراجعة", chars: t.length, i: 0, n: 1 }) })));
-  } catch (error) {
-    if (error.code === "ai/aborted" || error.code === "ai/quota") throw error;   // لا نُفقد المذكرة بسبب الجداول فقط
-  }
-  const md = tables ? `${notes}\n\n${tables}` : notes;
-  const title = (input.title || "").trim() || noteTitle(md);
-  return { title, md };
+  const md = tables ? `${notes}\n\n## 📊 جداول المراجعة السريعة\n\n${tables}` : notes;
+  return { title: heading || noteTitle(md), md };
 }
 
 /**
- * يولّد أسئلة ناقصة على دفعات (10 كحد أقصى للدفعة). need = {mcq, written}. يرجع الأسئلة المُطبَّعة بدون تكرار.
+ * يولّد الأسئلة الناقصة: دفعات صغيرة (6) بالتوازي، كل دفعة تركّز على جزء من المذكرة حتى لا تتكرر الأسئلة.
+ * need = {mcq, written}. يرجع الأسئلة المُطبَّعة بدون تكرار (قد تكون أقل من المطلوب لو رفض النموذج بعضها).
  */
 export async function generateQuestions({ md, need, existing = [], lang = "mix" }, { onStep, signal } = {}) {
   const batches = planBatches(need.mcq, need.written, LIMITS.batch);
-  const all = [...existing];
-  const made = [];
-  for (let b = 0; b < batches.length; b++) {
-    const want = batches[b].mcq + batches[b].written;
-    onStep?.({ label: `توليد الأسئلة (${b + 1} من ${batches.length})`, i: b, n: batches.length, done: made.length });
-    const got = await withRetry(async () => {
-      const raw = await callAI({ task: "quiz", md: md.slice(0, 70000), mcq: batches[b].mcq, written: batches[b].written, lang, avoid: all.slice(-60).map((q) => q.q.slice(0, 80)) }, { signal });
-      const fresh = normalizeQuestions(parseJsonArray(raw), all);
-      if (!fresh.length) throw fail("bad-json");
-      return fresh;
-    });
-    // لا نقبل أكثر من المطلوب من كل نوع
-    let m = batches[b].mcq, w = batches[b].written;
-    for (const q of got) { if (q.type === "mcq" && m > 0) { m--; made.push(q); all.push(q); } else if (q.type === "written" && w > 0) { w--; made.push(q); all.push(q); } }
-    if (made.length === 0 && want > 0 && b === batches.length - 1) throw fail("bad-json");
+  const n = batches.length;
+  let finished = 0;
+  const ask = (b, focus) => withRetry(async () => {
+    const raw = await callAI({ task: "quiz", md: md.slice(0, 70000), mcq: b.mcq, written: b.written, lang, focus, avoid: existing.slice(-40).map((q) => q.q.slice(0, 80)) }, { signal });
+    let list;
+    try { list = parseJsonArray(raw); } catch (error) { console.warn("رد الأسئلة غير صالح:", raw.slice(0, 400)); throw error; }
+    if (!list.length) throw fail("bad-json");
+    return list;
+  });
+  onStep?.({ label: `توليد ${need.mcq + need.written} سؤال…`, i: 0, n, done: 0 });
+  const raws = await runPool(batches.map((b, k) => async () => {
+    const out = await ask(b, n > 1 ? { i: k + 1, n } : undefined);
+    finished++; onStep?.({ label: `توليد الأسئلة (${finished} من ${n})`, i: finished, n, done: 0 });
+    return out;
+  }), LIMITS.parallel);
+
+  // نجمّع بالترتيب مع إزالة المكرر وقصّ كل نوع على المطلوب
+  const all = [...existing], made = [];
+  let m = need.mcq, w = need.written;
+  for (const raw of raws) for (const q of normalizeQuestions(raw, all)) {
+    if (q.type === "mcq" && m > 0) { m--; made.push(q); all.push(q); }
+    else if (q.type === "written" && w > 0) { w--; made.push(q); all.push(q); }
   }
-  onStep?.({ label: "جاهز", i: batches.length, n: batches.length, done: made.length });
+  // لو نقص شيء (تكرار أو أسئلة مرفوضة) نحاول مرة واحدة إضافية للباقي
+  if ((m > 0 || w > 0) && made.length < need.mcq + need.written) {
+    onStep?.({ label: "نكمّل الأسئلة الناقصة…", i: n, n, done: made.length });
+    try {
+      const extra = await ask({ mcq: Math.min(m, LIMITS.batch), written: Math.min(w, LIMITS.batch - Math.min(m, LIMITS.batch)) }, undefined);
+      for (const q of normalizeQuestions(extra, all)) {
+        if (q.type === "mcq" && m > 0) { m--; made.push(q); all.push(q); } else if (q.type === "written" && w > 0) { w--; made.push(q); all.push(q); }
+      }
+    } catch (error) { if (error.code === "ai/aborted" || error.code === "ai/quota") throw error; }
+  }
+  if (!made.length) throw fail("bad-json");
+  onStep?.({ label: "جاهز", i: n, n, done: made.length });
   return made;
 }
 
@@ -139,7 +160,7 @@ export function aiMessage(error) {
     "ai/image": "تعذّرت قراءة الصور. جرّب صوراً أوضح أو ألصق النص.",
     "ai/short": "المحتوى قصير جداً للتلخيص. أضف نصاً أو صفحات أكتر.",
     "ai/empty": "رجّع النموذج رداً فاضياً. جرّب تاني.",
-    "ai/bad-json": "تعذّر توليد أسئلة سليمة. جرّب تاني أو قلّل العدد.",
+    "ai/bad-json": "النموذج رجّع أسئلة مش مظبوطة. اضغط إعادة المحاولة أو قلّل العدد.",
     "ai/aborted": "اتلغت العملية.",
     "ai/unavailable": "خدمة الذكاء الاصطناعي مش متاحة دلوقتي. جرّب بعد شوية.",
   };

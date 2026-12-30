@@ -41,7 +41,8 @@ async function loadPdf() {
   return pdfLib;
 }
 
-/** مجموع حروف النص مقابل عدد الصفحات: أقل من 80 حرفاً للصفحة يعني غالباً ملف ممسوح ضوئياً */
+/** صفحة قليلة النص (أقل من thin حرفاً) غالباً صورة أو شريحة: نقرؤها كصورة بدل نصها */
+export const isThinPage = (chars, thin = LIMITS.thinPage) => chars < thin;
 export const looksScanned = (chars, pages) => chars < Math.max(60, pages * 80);
 
 /** ينظّم عناصر النص في صفحة PDF إلى أسطر */
@@ -58,48 +59,63 @@ export function pageText(items) {
   return out.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
-/** PDF → {text, images, pages}. onProgress(قراءة صفحة i من n) */
+/** يدمج صفحات النص المتجاورة في قطعة نص واحدة ويترك صفحات الصور قطعاً منفصلة بنفس ترتيب الملف */
+export function toPieces(pages) {
+  const out = [];
+  for (const p of pages) {
+    if (p.image) out.push({ image: p.image });
+    else if (p.text) { const last = out.at(-1); if (last?.text !== undefined) last.text += "\n\n" + p.text; else out.push({ text: p.text }); }
+  }
+  return out;
+}
+
+/** PDF → {pieces, pages, imagePages, scanned}. الصفحات النصية تُقرأ نصاً، والصفحات التي كلها صور (أو شرائح) تُحوَّل لصور وتُقرأ بالنموذج */
 export async function readPdf(file, onProgress) {
   if (file.size > LIMITS.maxPdfMb * 1048576) throw fail("pdf/big");
   const lib = await loadPdf();
   let doc;
   try { doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false, useSystemFonts: false }).promise; } catch { throw fail("pdf/decode"); }
-  const pages = doc.numPages;
-  const texts = [];
-  for (let p = 1; p <= pages; p++) {
-    onProgress?.(p, pages);
+  const total = doc.numPages;
+  const pages = [];
+  for (let p = 1; p <= total; p++) {
+    onProgress?.(p, total);
     const page = await doc.getPage(p);
-    texts.push(pageText((await page.getTextContent()).items));
+    pages.push({ n: p, page, text: pageText((await page.getTextContent()).items) });
   }
-  const text = texts.join("\n\n").trim();
-  if (!looksScanned(text.length, pages)) return { text, images: [], pages };
-  // ممسوح ضوئياً: نحوّل أول الصفحات لصور لتقرأها النموذج
-  const images = [];
-  for (let p = 1; p <= Math.min(pages, LIMITS.maxImages); p++) {
-    onProgress?.(p, Math.min(pages, LIMITS.maxImages), "render");
-    const page = await doc.getPage(p), base = page.getViewport({ scale: 1 });
+  const chars = pages.reduce((s, x) => s + x.text.length, 0);
+  const allThin = looksScanned(chars, total);
+  let budget = LIMITS.maxImages, skipped = 0, imagePages = 0;
+  const out = [];
+  for (const x of pages) {
+    if (!(allThin || isThinPage(x.text.length))) { out.push({ text: x.text }); continue; }
+    if (budget <= 0) { skipped++; if (x.text) out.push({ text: x.text }); continue; }
+    budget--; imagePages++;
+    onProgress?.(x.n, total, "render");
+    const base = x.page.getViewport({ scale: 1 });
     const [w, h] = fitSize(base.width * 1.5, base.height * 1.5, 1600);
     const canvas = document.createElement("canvas"); canvas.width = w; canvas.height = h;
-    await page.render({ canvasContext: canvas.getContext("2d"), viewport: page.getViewport({ scale: w / base.width }) }).promise;
-    images.push(canvas.toDataURL("image/jpeg", 0.8));
+    await x.page.render({ canvasContext: canvas.getContext("2d"), viewport: x.page.getViewport({ scale: w / base.width }) }).promise;
+    out.push({ image: canvas.toDataURL("image/jpeg", 0.8) });
   }
-  return { text: "", images, pages, scanned: true, truncated: pages > LIMITS.maxImages };
+  return { pieces: toPieces(out), pages: total, imagePages, skipped, scanned: allThin };
 }
 
-/** كل الملفات → {text, images, notes[]} مع تطبيق الحدود */
+/** كل الملفات → {pieces, notes[]} بنفس ترتيب الرفع، مع تطبيق الحدود */
 export async function readFiles(files, onProgress) {
-  let text = "", images = [];
-  const notes = [];
+  const pieces = [], notes = [];
+  let images = 0;
   for (const f of files) {
     if (isPdf(f)) {
-      const r = await readPdf(f, (i, n, mode) => onProgress?.(`${mode === "render" ? "تجهيز" : "قراءة"} ${f.name} (${i}/${n})`));
-      text += (text ? "\n\n" : "") + r.text; images.push(...r.images);
-      if (r.scanned) notes.push(`«${f.name}» ملف ممسوح ضوئياً، فقرأناه كصور${r.truncated ? ` (أول ${LIMITS.maxImages} صفحة فقط)` : ""}.`);
+      const r = await readPdf(f, (i, n, mode) => onProgress?.(`${mode === "render" ? "تجهيز صفحات الصور في" : "قراءة"} ${f.name} (${i}/${n})`));
+      pieces.push(...r.pieces);
+      if (r.imagePages) notes.push(`«${f.name}»: ${r.imagePages} صفحة صور هنقرأ ما فيها${r.scanned ? " (الملف كله ممسوح ضوئياً)" : ""}.`);
+      if (r.skipped) notes.push(`«${f.name}»: تجاوزنا ${r.skipped} صفحة صور زيادة عن الحد (${LIMITS.maxImages}).`);
+      images += r.imagePages;
     } else if (isImage(f)) {
+      if (images >= LIMITS.maxImages) { notes.push(`تجاوزنا «${f.name}»: الحد ${LIMITS.maxImages} صورة.`); continue; }
       onProgress?.(`تجهيز الصورة ${f.name}`);
-      images.push(await imageToDataUrl(f));
+      pieces.push({ image: await imageToDataUrl(f) }); images++;
     } else throw fail("file/type", { name: f.name });
   }
-  if (images.length > LIMITS.maxImages) { notes.push(`اخترنا أول ${LIMITS.maxImages} صورة فقط.`); images = images.slice(0, LIMITS.maxImages); }
-  return { text, images, notes };
+  return { pieces, notes };
 }

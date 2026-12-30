@@ -30,9 +30,14 @@ export const NAV = [
 const dot = (name = "friends") =>
   h("span", { class: "nav-dot", "data-badge": name, hidden: friendRequestCount() === 0 }, h("span", { class: "sr-only" }, "عندك طلب صداقة جديد"));
 
+// علامة «جديد» على ميزة لخّص محاضرتك لمدة شهرين من إطلاقها (29 ديسمبر 2026)، وتختفي تلقائياً بعد 28 فبراير 2027
+const NEW_UNTIL = new Date(2027, 1, 28, 23, 59, 59).getTime();
+const isNew = (path) => path === "/ai" && Date.now() <= NEW_UNTIL;
+
 const link = ([path, label, name], active) =>
-  h("a", { class: "nav-link", href: `#${path}`, "aria-current": path === active ? "page" : null },
-    h("span", { class: "nav-ic" }, icon(name), path === "/friends" ? dot() : null), h("span", {}, label));
+  h("a", { class: `nav-link${path === "/ai" ? " nav-ai" : ""}`, href: `#${path}`, "aria-current": path === active ? "page" : null },
+    h("span", { class: "nav-ic" }, icon(name), path === "/friends" ? dot() : null), h("span", { class: "nav-label" }, label),
+    isNew(path) ? h("span", { class: "new-badge" }, h("span", { class: "visually-hidden" }, "ميزة "), "NEW") : null);
 
 async function doLogout() {
   try { await logout(); navigate("/"); }

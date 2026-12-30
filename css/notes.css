@@ -110,3 +110,45 @@
   .hn-title { margin-top: 0; }
 }
 @media (max-width: 560px) { .paper-sheet { font-size: 1rem; } .q-head { flex-wrap: wrap; } }
+
+/* ===== علامة NEW + نجوم الذكاء الاصطناعي المتحركة ===== */
+.new-badge { margin-inline-start: auto; padding: .08rem .5rem; border-radius: 999px; background: #e0457b; color: #fff; font: 700 .68rem/1.5 var(--font); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; animation: new-pulse 2.4s ease-in-out infinite; }
+.nav-ai[aria-current="page"] .new-badge { background: #fff; color: #c2255c; }
+@keyframes new-pulse { 50% { transform: scale(1.08); box-shadow: 0 0 0 4px rgba(224, 69, 123, .22); } }
+.sidebar .nav-ai .new-badge { position: absolute; inset-block-start: 4px; inset-inline-end: 4px; margin: 0; padding: 0 .35rem; font-size: .58rem; }
+.sidebar .nav-link { position: relative; }
+.nav-ai .sp1, .ai-sparkle .sp1 { transform-box: fill-box; transform-origin: center; animation: ai-twinkle 2.2s ease-in-out infinite; }
+.nav-ai .sp2, .ai-sparkle .sp2 { transform-box: fill-box; transform-origin: center; animation: ai-twinkle 2.2s ease-in-out .9s infinite; }
+@keyframes ai-twinkle { 0%, 100% { transform: scale(1) rotate(0); opacity: 1; } 45% { transform: scale(.55) rotate(40deg); opacity: .45; } 70% { transform: scale(1.2) rotate(-12deg); opacity: 1; } }
+:root[data-motion="reduce"] .new-badge, :root[data-motion="reduce"] .sp1, :root[data-motion="reduce"] .sp2 { animation: none; }
+@media (prefers-reduced-motion: reduce) { .new-badge, .sp1, .sp2 { animation: none; } }
+
+/* ===== صفحة لخّص محاضرتك: ترتيب بخطوات ===== */
+.ai-hero { display: flex; align-items: flex-start; gap: var(--space-3); }
+.ai-hero > :last-child { flex: 1; min-width: 0; }
+.ai-hero-ic { flex: none; display: grid; place-items: center; width: 52px; height: 52px; margin-top: .2rem; border-radius: 16px; background: var(--primary); color: var(--on-primary); }
+.ai-hero-ic svg { width: 30px; height: 30px; }
+.ai-how { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.ai-how span { padding: .25rem .8rem; border-radius: 999px; background: var(--sage-soft); font-size: var(--text-sm); font-weight: 600; }
+.ai-steps { display: grid; gap: 0; padding: 0; overflow: hidden; }
+.ai-step { display: grid; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-top: 1px solid var(--line); }
+.ai-step:first-child { border-top: 0; }
+.ai-step-head { display: flex; align-items: center; gap: .7rem; }
+.ai-step-head h2 { margin: 0; font-size: var(--text-lg); }
+.ai-step-n { flex: none; width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: 50%; background: var(--primary); color: var(--on-primary); font-weight: 700; }
+.ai-drop { position: relative; display: grid; gap: .3rem; justify-items: center; text-align: center; padding: var(--space-6) var(--space-4); border: 2px dashed var(--primary); border-radius: var(--radius); cursor: pointer; background: color-mix(in srgb, var(--primary) 5%, transparent); color: var(--text); transition: background var(--dur), transform var(--dur); }
+.ai-drop:hover, .ai-drop.is-over { background: color-mix(in srgb, var(--primary) 12%, transparent); }
+.ai-drop:active { transform: scale(.99); }
+.ai-drop.is-disabled { opacity: .55; pointer-events: none; }
+.ai-drop-ic { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--primary); color: var(--on-primary); font-size: 1.5rem; }
+.ai-drop strong { font-size: var(--text-lg); }
+.ai-file-icon { flex: none; padding: .1rem .45rem; border-radius: 6px; background: var(--primary); color: var(--on-primary); font-size: .68rem; font-weight: 700; }
+.ai-or { margin: 0; text-align: center; color: var(--muted); }
+.ai-steps textarea { min-height: 120px; }
+.ai-actions { align-items: stretch; }
+.ai-actions .btn { flex: 1 1 14rem; min-height: 52px; }
+.ai-go { font-size: 1.05rem; }
+.ai-step .error:empty { display: none; }
+.visually-hidden:focus-visible { outline: none; }
+.ai-drop:focus-within { outline: 3px solid var(--primary); outline-offset: 3px; }
+@media (max-width: 560px) { .ai-step { padding: var(--space-4); } .ai-hero-ic { width: 44px; height: 44px; } }

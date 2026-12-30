@@ -5,7 +5,7 @@ import { pickProvider, claudeChunks, workersChunks } from "./providers.js";
 
 const PROJECT_ID = "zakker-94751";           // نفس projectId في js/config/firebase-config.js
 const MAX_BODY = 12 * 1024 * 1024;
-const WINDOW_MS = 10 * 60 * 1000, MAX_IN_WINDOW = 24;   // 24 طلباً كل 10 دقائق للمستخدم (لكل نسخة تشغيل)
+const WINDOW_MS = 10 * 60 * 1000, MAX_IN_WINDOW = 60;   // 60 طلباً كل 10 دقائق للمستخدم (لكل نسخة تشغيل). التلخيص والأسئلة يعملان بالتوازي فيستهلكان عدة طلبات
 const hits = new Map();
 
 const reply = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
@@ -17,7 +17,7 @@ function limited(uid, now = Date.now()) {
   return list.length > MAX_IN_WINDOW;
 }
 
-export async function handleAI(request, env, fetcher = fetch) {
+export async function handleAI(request, env, fetcher = fetch, ctx = null) {
   if (request.method !== "POST") return reply({ error: "method" }, 405);
   const origin = request.headers.get("origin");
   if (origin && origin !== new URL(request.url).origin) return reply({ error: "origin" }, 403);
@@ -42,20 +42,21 @@ export async function handleAI(request, env, fetcher = fetch) {
   const stream = new TransformStream();
   const writer = stream.writable.getWriter();
   const send = (obj) => writer.write(enc.encode(`data: ${JSON.stringify(obj)}\n\n`));
-  (async () => {
+  const job = (async () => {
     try {
       for await (const t of (provider === "claude" ? claudeChunks(env, task, fetcher) : workersChunks(env, task))) await send({ t });
       await send({ done: true, provider });
     } catch (error) { await send({ error: error?.code && /^[a-z]+$/.test(error.code) ? error.code : "unavailable" }); }
     finally { await writer.close().catch(() => {}); }
   })();
+  ctx?.waitUntil?.(job);   // يبقي العملية حيّة حتى ينتهي البث كاملاً
   return new Response(stream.readable, { headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store", "x-accel-buffering": "no", "x-content-type-options": "nosniff" } });
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
-    if (pathname === "/api/ai") return handleAI(request, env);
+    if (pathname === "/api/ai") return handleAI(request, env, fetch, ctx);
     if (pathname.startsWith("/api/")) return reply({ error: "not-found" }, 404);
     return env.ASSETS.fetch(request);
   },
